@@ -1,3 +1,12 @@
+nonton (51.3+nonton2) sinambung; urgency=medium
+
+  * Add a Back button to the header bar. It also steps back through
+    Nonton's own pages and is greyed out when there is nowhere to go.
+  * Override lintian's custom-library-search-path for the private
+    libraries in /usr/lib/<triplet>/epiphany, like epiphany-browser does.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Sat, 19 Dec 2026 12:30:30 +0700
+
 nonton (51.3+nonton1) sinambung; urgency=medium
 
   * First release, based on GNOME Web (Epiphany) 51.3.

@@ -117,10 +117,22 @@ hide_browser_chrome (EphyHeaderBar *header_bar,
                      GtkWidget     *title_container)
 {
   GtkWidget *box;
+  GtkWidget *back_button;
 
   gtk_widget_set_visible (GTK_WIDGET (header_bar->action_bar_start), FALSE);
   gtk_widget_set_visible (GTK_WIDGET (header_bar->action_bar_end), FALSE);
   gtk_widget_set_visible (header_bar->page_menu_button, FALSE);
+
+  /* A plain Back button. The window enables the action only when the page
+   * has somewhere to go back to (the page's own navigation is pushState, so
+   * it counts). */
+  back_button = gtk_button_new_from_icon_name ("go-previous-symbolic");
+  gtk_widget_set_tooltip_text (back_button, _("Back"));
+  gtk_accessible_update_property (GTK_ACCESSIBLE (back_button),
+                                  GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"),
+                                  -1);
+  gtk_actionable_set_action_name (GTK_ACTIONABLE (back_button), "toolbar.navigation-back");
+  adw_header_bar_pack_start (ADW_HEADER_BAR (header_bar->header_bar), back_button);
 
   /* The location entry is still used by EphyWindow, so keep it in the
    * widget tree, just hidden, next to a plain title. */
