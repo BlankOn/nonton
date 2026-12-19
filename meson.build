@@ -33,10 +33,10 @@ iso_codes = dependency('iso-codes')
 iso_codes_prefix = iso_codes.get_variable(pkgconfig: 'prefix')
 
 profile = get_option('profile')
-application_id = 'org.gnome.Epiphany'
+application_id = 'id.blankon.Nonton'
 
 if profile != ''
-  application_id = 'org.gnome.Epiphany.' + profile
+  application_id = 'id.blankon.Nonton.' + profile
 endif
 
 conf = configuration_data()

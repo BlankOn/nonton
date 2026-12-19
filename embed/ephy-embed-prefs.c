@@ -584,7 +584,9 @@ ephy_embed_prefs_init (gpointer user_data)
 {
   guint i;
 
-  webkit_settings = webkit_settings_new_with_settings ("enable-developer-extras", TRUE,
+  /* Nonton: no web inspector for kids, it can run scripts in the page.
+   * Set NONTON_DEVTOOLS=1 to get it back while developing. */
+  webkit_settings = webkit_settings_new_with_settings ("enable-developer-extras", g_getenv ("NONTON_DEVTOOLS") != NULL,
                                                        "enable-media-stream", TRUE,
                                                        "enable-smooth-scrolling", TRUE,
                                                        "javascript-can-open-windows-automatically", TRUE,

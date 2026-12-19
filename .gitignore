@@ -1,2 +1,20 @@
 /_build/
 /build/
+# Debian package build output
+/obj-*/
+/debian/nonton/
+/debian/nonton-dbgsym/
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/*.substvars
+/debian/*.debhelper
+/debian/*.debhelper.log
+/nonton_*.deb
+/nonton-dbgsym_*.deb
+/nonton_*.changes
+/nonton_*.buildinfo
+
+# Local development install and browser profile (run-nonton.sh)
+/_install/
+/.profile/

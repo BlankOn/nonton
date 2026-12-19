@@ -45,6 +45,9 @@
     <file compressed="true">about.css</file>
     <file compressed="true">error.css</file>
     <file compressed="true">error.html</file>
+    <file compressed="true">nonton/index.html</file>
+    <file compressed="true">nonton/nonton.css</file>
+    <file compressed="true">nonton/nonton.js</file>
   </gresource>
   <gresource prefix="/org/gnome/epiphany/page-icons">
     <file preprocess="xml-stripblanks" compressed="true">channel-insecure-symbolic.svg</file>

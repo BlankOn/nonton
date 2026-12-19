@@ -5012,3 +5012,253 @@ msgstr ""
 #: src/window-commands.c:3230
 msgid "_Enable"
 msgstr "_Aktifkan"
+
+# Nonton
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Home"
+msgstr "Beranda"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Search"
+msgstr "Telusuri"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Channels"
+msgstr "Saluran"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Playlists"
+msgstr "Daftar putar"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Playlist"
+msgstr "Daftar putar"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "All"
+msgstr "Semua"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Videos"
+msgstr "Video"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Shorts"
+msgstr "Shorts"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Up next"
+msgstr "Berikutnya"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Autoplay"
+msgstr "Putar otomatis"
+
+#: embed/ephy-nonton.c
+#, c-format
+msgctxt "nonton"
+msgid "%s views"
+msgstr "%s x ditonton"
+
+#: embed/ephy-nonton.c
+#, c-format
+msgctxt "nonton"
+msgid "%d videos"
+msgstr "%d video"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "No videos yet"
+msgstr "Belum ada video"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Nothing to watch yet"
+msgstr "Belum ada tontonan"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Ask a grown-up to add YouTube channels to the whitelist file:"
+msgstr "Minta orang tua menambahkan saluran YouTube ke berkas daftar putih:"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Loading videos…"
+msgstr "Memuat video…"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Checking this video…"
+msgstr "Memeriksa video ini…"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "This video isn’t in your list"
+msgstr "Video ini tidak ada di daftarmu"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Pick something else to watch."
+msgstr "Pilih tontonan lain, ya."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "This video can’t be played here."
+msgstr "Video ini tidak bisa diputar di sini."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "This website isn’t available"
+msgstr "Situs ini tidak tersedia"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Nonton only shows the videos chosen for you."
+msgstr "Nonton hanya menampilkan video yang sudah dipilihkan untukmu."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Back to Home"
+msgstr "Kembali ke Beranda"
+
+#: embed/ephy-nonton.c
+#, c-format
+msgctxt "nonton"
+msgid "Results for “%s”"
+msgstr "Hasil untuk “%s”"
+
+#: embed/ephy-nonton.c
+#, c-format
+msgctxt "nonton"
+msgid "No videos match “%s”."
+msgstr "Tidak ada video yang cocok dengan “%s”."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Show more"
+msgstr "Selengkapnya"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Show less"
+msgstr "Lebih sedikit"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Can’t refresh videos right now. Showing saved videos."
+msgstr "Tidak bisa memperbarui video sekarang. Menampilkan video yang tersimpan."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "This channel isn’t in your list"
+msgstr "Saluran ini tidak ada di daftarmu"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "This playlist isn’t in your list"
+msgstr "Daftar putar ini tidak ada di daftarmu"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "The whitelist file has an error:"
+msgstr "Berkas daftar putih bermasalah:"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Play all"
+msgstr "Putar semua"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Ask a grown-up to add YouTube channels in the Kancil Control Center."
+msgstr "Minta orang tua menambahkan saluran YouTube di Kancil Control Center."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Checking Kancil…"
+msgstr "Memeriksa Kancil…"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Kancil isn’t installed"
+msgstr "Kancil belum terpasang"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Nonton needs Kancil parental controls to know which videos you may watch. Ask a grown-up to install the kancil-service package."
+msgstr "Nonton memerlukan kontrol orang tua Kancil untuk mengetahui video mana yang boleh kamu tonton. Minta orang tua memasang paket kancil-service."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Kancil is turned off"
+msgstr "Kancil dimatikan"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "The Kancil service is disabled, so Nonton can’t know which videos you may watch. Ask a grown-up to turn it on."
+msgstr "Layanan Kancil dinonaktifkan, jadi Nonton tidak tahu video mana yang boleh kamu tonton. Minta orang tua menyalakannya."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Kancil isn’t running"
+msgstr "Kancil tidak berjalan"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "The Kancil service has stopped, so Nonton can’t know which videos you may watch. Ask a grown-up to start it."
+msgstr "Layanan Kancil berhenti, jadi Nonton tidak tahu video mana yang boleh kamu tonton. Minta orang tua menjalankannya."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Kancil needs an update"
+msgstr "Kancil perlu diperbarui"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "This version of Kancil can’t give Nonton a list of videos. Ask a grown-up to update the kancil-service package."
+msgstr "Versi Kancil ini belum bisa memberi Nonton daftar video. Minta orang tua memperbarui paket kancil-service."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "This account isn’t set up yet"
+msgstr "Akun ini belum diatur"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Ask a grown-up to set up this account in the Kancil Control Center."
+msgstr "Minta orang tua mengatur akun ini di Kancil Control Center."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Can’t reach Kancil"
+msgstr "Tidak bisa menghubungi Kancil"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Nonton couldn’t get your list of videos from Kancil. Ask a grown-up for help."
+msgstr "Nonton tidak bisa mengambil daftar videomu dari Kancil. Minta bantuan orang tua."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "For grown-ups:"
+msgstr "Untuk orang tua:"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Try Again"
+msgstr "Coba Lagi"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Close Nonton"
+msgstr "Tutup Nonton"

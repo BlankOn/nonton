@@ -108,7 +108,29 @@ sync_chromes_visibility (EphyHeaderBar *header_bar)
                           chrome & EPHY_WINDOW_CHROME_HEADER_BAR);
   ephy_action_bar_end_set_show_bookmarks_button (header_bar->action_bar_end,
                                                  chrome & EPHY_WINDOW_CHROME_BOOKMARKS);
-  gtk_widget_set_visible (header_bar->page_menu_button, chrome & EPHY_WINDOW_CHROME_MENU);
+  /* Nonton: the page menu stays hidden. */
+  (void)chrome;
+}
+
+static void
+hide_browser_chrome (EphyHeaderBar *header_bar,
+                     GtkWidget     *title_container)
+{
+  GtkWidget *box;
+
+  gtk_widget_set_visible (GTK_WIDGET (header_bar->action_bar_start), FALSE);
+  gtk_widget_set_visible (GTK_WIDGET (header_bar->action_bar_end), FALSE);
+  gtk_widget_set_visible (header_bar->page_menu_button, FALSE);
+
+  /* The location entry is still used by EphyWindow, so keep it in the
+   * widget tree, just hidden, next to a plain title. */
+  box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  g_object_ref (title_container);
+  adw_header_bar_set_title_widget (ADW_HEADER_BAR (header_bar->header_bar), box);
+  gtk_box_append (GTK_BOX (box), title_container);
+  g_object_unref (title_container);
+  gtk_widget_set_visible (title_container, FALSE);
+  gtk_box_append (GTK_BOX (box), adw_window_title_new ("Nonton", NULL));
 }
 
 static void
@@ -221,6 +243,10 @@ ephy_header_bar_constructed (GObject *object)
                              ephy_action_bar_end_get_downloads_revealer (header_bar->action_bar_end));
   g_object_unref (downloads_size_group);
 
+  /* Nonton is a standalone video app: no address bar, tabs, bookmarks or
+   * menus. Only a plain title and the window buttons stay. */
+  hide_browser_chrome (header_bar, event_box);
+
   if (ephy_profile_dir_is_web_application ()) {
     GtkWidget *navigation_box = ephy_action_bar_start_get_navigation_box (header_bar->action_bar_start);
 
@@ -310,9 +336,6 @@ ephy_header_bar_set_adaptive_mode (EphyHeaderBar    *header_bar,
 {
   switch (adaptive_mode) {
     case EPHY_ADAPTIVE_MODE_NORMAL:
-      gtk_widget_set_visible (GTK_WIDGET (header_bar->action_bar_start), TRUE);
-      gtk_widget_set_visible (GTK_WIDGET (header_bar->action_bar_end), TRUE);
-      gtk_widget_set_visible (header_bar->page_menu_button, TRUE);
       adw_header_bar_set_show_end_title_buttons (ADW_HEADER_BAR (header_bar->header_bar), TRUE);
 
       break;

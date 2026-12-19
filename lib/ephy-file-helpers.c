@@ -337,7 +337,7 @@ ephy_default_profile_dir (void)
 {
   return profile_dir_type == EPHY_PROFILE_DIR_TEST ?
          g_strdup (ephy_profile_dir ()) :
-         g_build_filename (g_get_user_data_dir (), "epiphany", NULL);
+         g_build_filename (g_get_user_data_dir (), "nonton", NULL);
 }
 
 /**
@@ -352,7 +352,7 @@ ephy_default_cache_dir (void)
 {
   return profile_dir_type == EPHY_PROFILE_DIR_TEST ?
          g_build_filename (ephy_profile_dir (), "cache", NULL) :
-         g_build_filename (g_get_user_cache_dir (), "epiphany", NULL);
+         g_build_filename (g_get_user_cache_dir (), "nonton", NULL);
 }
 
 /**
@@ -367,7 +367,7 @@ ephy_default_config_dir (void)
 {
   return profile_dir_type == EPHY_PROFILE_DIR_TEST ?
          g_build_filename (ephy_profile_dir (), "config", NULL) :
-         g_build_filename (g_get_user_config_dir (), "epiphany", NULL);
+         g_build_filename (g_get_user_config_dir (), "nonton", "browser", NULL);
 }
 
 /**
@@ -431,7 +431,7 @@ ephy_file_helpers_init (const char            *profile_dir,
     }
 
     profile_dir_global = g_build_filename (ephy_file_tmp_dir (),
-                                           "epiphany",
+                                           "nonton",
                                            NULL);
     cache_dir = g_build_filename (profile_dir_global, "cache", NULL);
     config_dir = g_build_filename (profile_dir_global, "config", NULL);
@@ -772,7 +772,7 @@ ephy_open_default_instance_window (void)
 {
   GError *error = NULL;
 
-  g_spawn_command_line_async ("epiphany --new-window", &error);
+  g_spawn_command_line_async ("nonton --new-window", &error);
 
   if (error) {
     g_warning ("Couldn't open default instance: %s", error->message);
@@ -788,7 +788,7 @@ ephy_open_incognito_window (const char *uri)
   g_autoptr (GError) error = NULL;
 
   quoted_profile_dir = g_shell_quote (ephy_profile_dir ());
-  command = g_strdup_printf ("epiphany --incognito-mode --profile %s -- ", quoted_profile_dir);
+  command = g_strdup_printf ("nonton --incognito-mode --profile %s -- ", quoted_profile_dir);
 
   if (uri) {
     char *str = g_strconcat (command, uri, NULL);

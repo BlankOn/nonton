@@ -1,0 +1,10 @@
+nonton (51.3+nonton1) sinambung; urgency=medium
+
+  * First release, based on GNOME Web (Epiphany) 51.3.
+  * The YouTube allow-list comes from Kancil (kancil-service 0.2.2 or newer,
+    GetYoutubeAllowList() on the system D-Bus) and is re-read when Kancil
+    says the policy changed.
+  * Nonton refuses to show anything while Kancil is missing, disabled, not
+    running, too old or has no policy for the user.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Sat, 19 Dec 2026 10:00:00 +0700

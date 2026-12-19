@@ -27,6 +27,7 @@ libephyembed_sources = [
   'ephy-file-monitor.c',
   'ephy-filters-manager.c',
   'ephy-find-toolbar.c',
+  'ephy-nonton.c',
   'ephy-floating-bar.c',
   'ephy-reader-handler.c',
   'ephy-search-entry.c',
@@ -44,9 +45,11 @@ libephyembed_deps = [
   gio_dep,
   glib_dep,
   gtk_dep,
+  json_glib_dep,
   libadwaita_dep,
   libsecret_dep,
   libsoup_dep,
+  libxml_dep,
   m_dep,
   webkitgtk_dep
 ]

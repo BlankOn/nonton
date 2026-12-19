@@ -632,11 +632,11 @@ ephy_shell_startup (GApplication *application)
     }
 
     /* Actions that are disabled in app mode */
-    set_accel_for_action (shell, "app.new-incognito", "<Primary><Shift>n");
-    set_accel_for_action (shell, "app.reopen-closed-tab", "<Primary><Shift>t");
-    set_accel_for_action (shell, "app.import-bookmarks", "<Primary><Shift>m");
-    set_accel_for_action (shell, "app.export-bookmarks", "<Primary><Shift>x");
-    set_accel_for_action (shell, "app.help", "F1");
+    /* Nonton: no shortcut for app.new-incognito */
+    /* Nonton: no shortcut for app.reopen-closed-tab */
+    /* Nonton: no shortcut for app.import-bookmarks */
+    /* Nonton: no shortcut for app.export-bookmarks */
+    /* Nonton: no shortcut for app.help */
   } else {
     shell->webapp = ephy_web_application_for_profile_directory (ephy_profile_dir (), EPHY_WEB_APP_NO_TMP_ICON);
 
@@ -660,10 +660,10 @@ ephy_shell_startup (GApplication *application)
   }
 
   /* Actions that are available in both app mode and browser mode */
-  set_accel_for_action (shell, "app.new-window", "<Primary>n");
-  set_accel_for_action (shell, "app.history", "<Primary>h");
-  set_accel_for_action (shell, "app.clear-data-view", "<Primary><Shift>Delete");
-  set_accel_for_action (shell, "app.preferences", "<Primary>comma");
+  /* Nonton: no shortcut for app.new-window */
+  /* Nonton: no shortcut for app.history */
+  /* Nonton: no shortcut for app.clear-data-view */
+  /* Nonton: no shortcut for app.preferences */
   set_accel_for_action (shell, "app.quit", "<Primary>q");
 }
 

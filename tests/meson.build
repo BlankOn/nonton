@@ -32,6 +32,16 @@ if get_option('unit_tests').enabled()
   #      env: envs
   # )
 
+  nonton_test = executable('test-ephy-nonton',
+    'ephy-nonton-test.c',
+    dependencies: ephymain_dep,
+    c_args: test_cargs,
+  )
+  test('Nonton test',
+       nonton_test,
+       env: envs
+  )
+
   embed_shell_test = executable('test-ephy-embed-shell',
     'ephy-embed-shell-test.c',
     dependencies: ephymain_dep,

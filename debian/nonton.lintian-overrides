@@ -1,0 +1,3 @@
+# The private libraries live in /usr/lib/<triplet>/epiphany, like in
+# Debian's epiphany-browser package.
+nonton: custom-library-search-path RUNPATH /usr/lib/*/epiphany *

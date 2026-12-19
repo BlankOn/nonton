@@ -22,6 +22,7 @@
 #include <config.h>
 
 #include "ephy-embed-shell.h"
+#include "ephy-nonton.h"
 
 #include <stdlib.h>
 
@@ -877,6 +878,17 @@ ephy_embed_shell_startup (GApplication *application)
   add_path_to_sandbox_or_die (BUILD_ROOT, priv->web_context);
 #endif
 
+  /* The web process extension links to libephymisc.so in the package
+   * library directory. The sandbox only exposes system directories, so an
+   * install into another prefix (like Nonton's local _install) must expose
+   * it, or the extension fails to load. */
+  {
+    g_autofree char *pkglibdir = g_path_get_dirname (EPHY_WEB_PROCESS_EXTENSIONS_DIR);
+
+    if (!g_str_has_prefix (pkglibdir, "/usr/"))
+      webkit_web_context_add_path_to_sandbox (priv->web_context, pkglibdir, TRUE);
+  }
+
   g_signal_connect_object (priv->web_context, "initialize-web-process-extensions",
                            G_CALLBACK (initialize_web_process_extensions),
                            shell, G_CONNECT_DEFAULT);
@@ -941,6 +953,13 @@ ephy_embed_shell_startup (GApplication *application)
     g_signal_connect_object (EPHY_SETTINGS_WEB, "changed::remember-passwords",
                              G_CALLBACK (remember_passwords_setting_changed_cb), shell, G_CONNECT_DEFAULT);
   }
+
+  /* Nonton: the kids' YouTube whitelist page and navigation gate, in every
+   * mode that shows web content (web apps included, so installing a site as
+   * a web app does not get around the gate). */
+  if (priv->mode != EPHY_EMBED_SHELL_MODE_SEARCH_PROVIDER &&
+      priv->mode != EPHY_EMBED_SHELL_MODE_TEST)
+    ephy_nonton_init ();
 }
 
 static void
@@ -948,6 +967,7 @@ ephy_embed_shell_shutdown (GApplication *application)
 {
   G_APPLICATION_CLASS (ephy_embed_shell_parent_class)->shutdown (application);
 
+  ephy_nonton_shutdown ();
   g_object_unref (ephy_embed_prefs_get_settings ());
   ephy_embed_utils_shutdown ();
 }
@@ -1411,6 +1431,8 @@ ephy_embed_shell_register_ucm (EphyEmbedShell           *shell,
   /* User Scripts */
   ephy_embed_prefs_apply_user_style (ucm);
   ephy_embed_prefs_apply_user_javascript (ucm);
+
+  ephy_nonton_register_ucm (ucm);
 }
 
 void

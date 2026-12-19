@@ -101,7 +101,7 @@ option_version_cb (const gchar  *option_name,
                    gpointer      data,
                    GError      **error)
 {
-  g_print ("%s %s\n", _("Web"), VERSION);
+  g_print ("%s %s\n", "Nonton", VERSION);
 
   exit (EXIT_SUCCESS);
   return FALSE;
@@ -425,8 +425,8 @@ main (int   argc,
   } else {
     mode = EPHY_EMBED_SHELL_MODE_BROWSER;
 
-    g_set_prgname ("epiphany");
-    g_set_application_name (_("Web"));
+    g_set_prgname ("nonton");
+    g_set_application_name ("Nonton");
 
     gtk_window_set_default_icon_name (APPLICATION_ID);
   }

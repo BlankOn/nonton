@@ -1,0 +1,4 @@
+tar-ignore = _build
+tar-ignore = .profile
+tar-ignore = _install
+tar-ignore = obj-*

@@ -12,8 +12,17 @@
 			<default>false</default>
 			<summary>Browse with caret</summary>
 		</key>
+		<key type="s" name="nonton-web-policy">
+			<choices>
+				<choice value="nonton-only"/>
+				<choice value="open"/>
+			</choices>
+			<default>'nonton-only'</default>
+			<summary>Which websites Nonton may open</summary>
+			<description>“nonton-only” only allows the kids’ YouTube page at https://nonton.blankon.id/. “open” only restricts YouTube and lets other websites load normally.</description>
+		</key>
 		<key type="s" name="homepage-url">
-			<default>''</default>
+			<default>'https://nonton.blankon.id/'</default>
 			<summary>Home page</summary>
 			<description>Address of the user’s home page.</description>
 		</key>
@@ -74,7 +83,7 @@
                         <description>List of URLs with content filtering rules in JSON format to be used by the ad blocker.</description>
                 </key>
                 <key type="b" name="ask-for-default">
-                        <default>true</default>
+                        <default>false</default>
                         <summary>Whether to ask for setting browser as default</summary>
                         <description>When this option is set to true, browser will ask for being default if it is not already set.</description>
                 </key>

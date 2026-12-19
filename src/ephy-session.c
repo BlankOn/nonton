@@ -24,6 +24,7 @@
 #include "config.h"
 
 #include "ephy-session.h"
+#include "ephy-nonton.h"
 
 #include <glib/gi18n.h>
 #include <gtk/gtk.h>
@@ -1188,6 +1189,12 @@ session_parse_embed (SessionParserContext  *context,
     }
   }
 
+  /* Nonton: its local page is safe to reopen, never ask about recovering it. */
+  if (url && ephy_nonton_is_active () && ephy_nonton_is_nonton_uri (url)) {
+    crashed = FALSE;
+    was_loading = FALSE;
+  }
+
   /* In the case that crash happens before we receive the URL from the server,
    * this will open an about:blank tab.
    * See http://bugzilla.gnome.org/show_bug.cgi?id=591294
@@ -1233,7 +1240,11 @@ session_parse_embed (SessionParserContext  *context,
       g_bytes_unref (history_data);
     }
 
-    if (delay_loading) {
+    if (ephy_nonton_is_active () && ephy_nonton_is_nonton_uri (url)) {
+      /* Nonton: the page is generated locally, so load it fresh rather
+       * than replaying WebKit's saved history entry. */
+      ephy_web_view_load_url (web_view, url);
+    } else if (delay_loading) {
       WebKitURIRequest *request = webkit_uri_request_new (url);
 
       ephy_embed_set_delayed_load_request (embed, request, state);

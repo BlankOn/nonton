@@ -1,0 +1,63 @@
+Source: nonton
+Section: video
+Priority: optional
+Maintainer: Herpiko Dwi Aguno <herpiko@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               meson (>= 1.1),
+               ninja-build,
+               pkgconf,
+               blueprint-compiler,
+               desktop-file-utils,
+               appstream,
+               gettext,
+               itstool,
+               iso-codes,
+               gsettings-desktop-schemas-dev,
+               libadwaita-1-dev (>= 1.8),
+               libarchive-dev,
+               libcairo2-dev,
+               libgck-2-dev,
+               libgcr-4-dev,
+               libgdk-pixbuf-2.0-dev (>= 2.36.5),
+               libglib2.0-dev (>= 2.84),
+               libgmp-dev,
+               libgstreamer1.0-dev,
+               libgtk-4-dev (>= 4.21),
+               libjson-glib-dev (>= 1.6),
+               nettle-dev (>= 3.4),
+               libportal-gtk4-dev (>= 0.6),
+               libpwquality-dev,
+               libsecret-1-dev (>= 0.19),
+               libsoup-3.0-dev,
+               libsqlite3-dev (>= 3.22),
+               libwebkitgtk-6.0-dev (>= 2.43.4),
+               libxml2-dev
+Standards-Version: 4.6.0
+Homepage: https://nonton.blankon.id/
+Rules-Requires-Root: no
+
+Package: nonton
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         kancil-service (>= 0.2.2),
+         gsettings-desktop-schemas,
+         iso-codes,
+         gstreamer1.0-plugins-base,
+         gstreamer1.0-plugins-good
+Recommends: gstreamer1.0-libav,
+            gstreamer1.0-plugins-bad
+Conflicts: epiphany-browser,
+           epiphany-browser-data
+Description: YouTube for children, limited to what a parent allows
+ Nonton is the video app of Kancil, the BlankOn desktop for children. It
+ shows YouTube channels, playlists and videos in a simple YouTube-like
+ interface, but only those a parent put on the child's allow-list in the
+ Kancil Control Center. Every other website is blocked.
+ .
+ The allow-list comes from the Kancil parental controls service
+ (kancil-service). Nonton refuses to show anything while that service is
+ missing, disabled or not running.
+ .
+ Nonton is based on GNOME Web (Epiphany). It shares file paths with GNOME
+ Web, so the two cannot be installed together.

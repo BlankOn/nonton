@@ -228,7 +228,7 @@ epiphany_sources = [
   readability_resources
 ]
 
-epiphany = executable('epiphany',
+epiphany = executable('nonton',
   epiphany_sources,
   dependencies: ephymain_dep,
   install: true,

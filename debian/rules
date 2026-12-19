@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@ --buildsystem=meson
+
+# A release build: app ID id.blankon.Nonton, and no development overrides
+# (NONTON_WHITELIST and KANCIL_BUS=session only work with a profile).
+override_dh_auto_configure:
+	dh_auto_configure -- -Dprofile= -Ddeveloper_mode=false -Dunit_tests=enabled -Dman-pages=disabled
+
+# Most of GNOME Web's tests need a display. Run the ones that don't.
+override_dh_auto_test:
+	dh_auto_test -- "Nonton test" validate-desktop validate-metainfo

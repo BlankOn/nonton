@@ -22,6 +22,7 @@
 #include "config.h"
 
 #include "ephy-web-view.h"
+#include "ephy-nonton.h"
 
 #include <adwaita.h>
 #include <gio/gio.h>
@@ -2942,6 +2943,7 @@ ephy_web_view_load_request (EphyWebView      *view,
   effective_url = ephy_embed_utils_normalize_address (url);
 
   webkit_uri_request_set_uri (request, effective_url);
+  ephy_nonton_note_browser_load (WEBKIT_WEB_VIEW (view), effective_url);
   g_free (effective_url);
 
   webkit_web_view_load_request (WEBKIT_WEB_VIEW (view), request);
@@ -2965,15 +2967,19 @@ ephy_web_view_load_url (EphyWebView *view,
   g_assert (ephy_embed_utils_address_is_valid (url));
 
   effective_url = ephy_embed_utils_normalize_address (url);
-  if (g_str_has_prefix (effective_url, "javascript:")) {
+  if (g_str_has_prefix (effective_url, "javascript:") && ephy_nonton_is_active ()) {
+    /* Nonton: no running scripts from the address bar. */
+  } else if (g_str_has_prefix (effective_url, "javascript:")) {
     g_autoptr (GUri) uri = NULL;
     g_autofree char *decoded_url = NULL;
 
     uri = g_uri_parse (effective_url, G_URI_FLAGS_PARSE_RELAXED, NULL);
     decoded_url = g_uri_to_string (uri);
     webkit_web_view_evaluate_javascript (WEBKIT_WEB_VIEW (view), decoded_url, -1, NULL, NULL, NULL, NULL, NULL);
-  } else
+  } else {
+    ephy_nonton_note_browser_load (WEBKIT_WEB_VIEW (view), effective_url);
     webkit_web_view_load_uri (WEBKIT_WEB_VIEW (view), effective_url);
+  }
 
   g_free (effective_url);
 }

@@ -24,6 +24,7 @@
 #include "config.h"
 
 #include "ephy-window.h"
+#include "ephy-nonton.h"
 
 #include <stdlib.h>
 
@@ -86,12 +87,12 @@ const struct {
   const char *accelerators[9];
 } accels [] = {
   /* Page Menu accels */
-  { "win.page-menu", { "F10", NULL } },
-  { "win.new-tab", { "<Primary>T", NULL } },
-  { "win.open", { "<Primary>O", NULL } },
-  { "win.save-as", { "<Primary>S", NULL } },
-  { "win.save-as-application", { "<shift><Primary>A", NULL } },
-  { "win.screenshot", { "<shift><Primary>S", NULL } },
+  { "win.page-menu", { NULL } /* Nonton: browser-only, no shortcut */ },
+  { "win.new-tab", { NULL } /* Nonton: browser-only, no shortcut */ },
+  { "win.open", { NULL } /* Nonton: browser-only, no shortcut */ },
+  { "win.save-as", { NULL } /* Nonton: browser-only, no shortcut */ },
+  { "win.save-as-application", { NULL } /* Nonton: browser-only, no shortcut */ },
+  { "win.screenshot", { NULL } /* Nonton: browser-only, no shortcut */ },
   { "win.undo", { "<Primary>Z", NULL } },
   { "win.redo", { "<shift><Primary>Z", NULL } },
   { "win.copy", { "<Primary>C", NULL } },
@@ -101,30 +102,30 @@ const struct {
   { "win.zoom-in", { "<Primary>plus", "<Primary>KP_Add", "<Primary>equal", "ZoomIn", NULL } },
   { "win.zoom-out", { "<Primary>minus", "<Primary>KP_Subtract", "ZoomOut", NULL } },
   { "win.zoom-normal", { "<Primary>0", "<Primary>KP_0", NULL } },
-  { "win.print", { "<Primary>P", NULL } },
+  { "win.print", { NULL } /* Nonton: browser-only, no shortcut */ },
   { "win.find", { "<Primary>F", NULL } },
   { "win.find-prev", { "<shift><Primary>G", NULL } },
   { "win.find-next", { "<Primary>G", NULL } },
-  { "win.bookmark-page", { "<Primary>D", "AddFavorite", NULL } },
+  { "win.bookmark-page", { NULL } /* Nonton: browser-only, no shortcut */ },
   { "win.add-search-engine", { NULL } },
-  { "win.bookmarks", { "<alt><Primary>D", NULL } },
-  { "win.show-downloads", { "<shift><Primary>Y", NULL } },
+  { "win.bookmarks", { NULL } /* Nonton: browser-only, no shortcut */ },
+  { "win.show-downloads", { NULL } /* Nonton: browser-only, no shortcut */ },
   { "win.encoding", { NULL } },
-  { "win.page-source", { "<Primary>U", NULL } },
-  { "win.toggle-inspector", { "<shift><Primary>I", "F12", NULL } },
-  { "win.toggle-reader-mode", { "<alt><Primary>r", NULL } },
+  { "win.page-source", { NULL } /* Nonton: browser-only, no shortcut */ },
+  { "win.toggle-inspector", { NULL } /* Nonton: browser-only, no shortcut */ },
+  { "win.toggle-reader-mode", { NULL } /* Nonton: browser-only, no shortcut */ },
 
   { "win.select-all", { "<Primary>A", NULL } },
 
-  { "win.send-to", { "Send", NULL } },
-  { "win.location", { "<Primary>L", "<alt>D", "F6", "Go", "OpenURL", NULL } },
-  { "win.location-search", {"<Primary>K", NULL} },
-  { "win.copy-location", { "<shift><Primary>C", NULL } },
+  { "win.send-to", { NULL } /* Nonton: browser-only, no shortcut */ },
+  { "win.location", { NULL } /* Nonton: browser-only, no shortcut */ },
+  { "win.location-search", { NULL } /* Nonton: browser-only, no shortcut */ },
+  { "win.copy-location", { NULL } /* Nonton: browser-only, no shortcut */ },
   { "win.home", { "<alt>Home", NULL } },
-  { "win.tabs-view", { "<shift><Primary>O", NULL } },
+  { "win.tabs-view", { NULL } /* Nonton: browser-only, no shortcut */ },
 
   /* Toggle actions */
-  { "win.browse-with-caret", { "F7", NULL } },
+  { "win.browse-with-caret", { NULL } /* Nonton: browser-only, no shortcut */ },
   { "win.fullscreen", { "F11", NULL } },
 
   /* Navigation */
@@ -134,10 +135,10 @@ const struct {
   { "toolbar.combined-stop-reload", { NULL } },
 
   /* Tabs */
-  { "tab.duplicate", { "<shift><Primary>K", NULL } },
+  { "tab.duplicate", { NULL } /* Nonton: browser-only, no shortcut */ },
   { "tab.close", { "<Primary>W", NULL } },
   { "tab.mute", { "<Primary>M", NULL } },
-  { "tab.pin", { NULL } }
+  { "tab.pin", { NULL } /* Nonton: browser-only, no shortcut */ }
 }, accels_navigation_ltr [] = {
   { "toolbar.navigation-back", { "<alt>Left", "<alt>KP_Left", "<alt>KP_4", "Back", NULL } },
   { "toolbar.navigation-forward", { "<alt>Right", "<alt>KP_Right", "<alt>KP_6", "Forward", NULL } }
@@ -2554,6 +2555,10 @@ decide_policy_cb (WebKitWebView            *web_view,
       decision_type != WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION)
     return FALSE;
 
+  /* Nonton: serve the local kids' YouTube page and gate everything else. */
+  if (ephy_nonton_decide_policy (web_view, decision, decision_type))
+    return TRUE;
+
   /* We don't want to allow HTTP requests before the adblocker is ready, except
    * for internal Epiphany pages, which should never be delayed.
    */
@@ -3712,122 +3717,6 @@ setup_tab_view (EphyWindow *window)
   return tab_view;
 }
 
-static const char *supported_mime_types[] = {
-  "x-scheme-handler/http",
-  "x-scheme-handler/https",
-  "text/html",
-  "application/xhtml+xml",
-  NULL
-};
-
-static void
-set_as_default_browser (void)
-{
-  g_autoptr (GError) error = NULL;
-  GDesktopAppInfo *desktop_info;
-  GAppInfo *info = NULL;
-  g_autofree char *id = g_strconcat (APPLICATION_ID, ".desktop", NULL);
-  int i;
-
-  desktop_info = g_desktop_app_info_new (id);
-  if (!desktop_info)
-    return;
-
-  info = G_APP_INFO (desktop_info);
-
-  for (i = 0; supported_mime_types[i]; i++) {
-    if (!g_app_info_set_as_default_for_type (info, supported_mime_types[i], &error)) {
-      g_warning ("Failed to set '%s' as the default application for secondary content type '%s': %s",
-                 g_app_info_get_name (info), supported_mime_types[i], error->message);
-    } else {
-      LOG ("Set '%s' as the default application for '%s'",
-           g_app_info_get_name (info),
-           supported_mime_types[i]);
-    }
-  }
-}
-
-static void
-ignore_default_browser (void)
-{
-  g_settings_set_boolean (EPHY_SETTINGS_MAIN, EPHY_PREFS_ASK_FOR_DEFAULT, FALSE);
-}
-
-typedef struct {
-  AdwDialog *dialog;
-  GtkWidget *window;
-} SetAsDefaultBrowserDialogData;
-
-static SetAsDefaultBrowserDialogData *
-set_as_default_browser_dialog_data_new (AdwDialog *dialog,
-                                        GtkWidget *window)
-{
-  SetAsDefaultBrowserDialogData *data = g_new (SetAsDefaultBrowserDialogData, 1);
-  data->dialog = dialog;
-  data->window = window;
-  return data;
-}
-
-static void
-set_as_default_browser_dialog_data_free (SetAsDefaultBrowserDialogData *data)
-{
-  g_free (data);
-}
-
-static void
-show_default_browser_dialog (SetAsDefaultBrowserDialogData *data)
-{
-  adw_dialog_present (data->dialog, data->window);
-  set_as_default_browser_dialog_data_free (data);
-}
-
-static void
-add_default_browser_question (EphyWindow *window)
-{
-  AdwDialog *dialog;
-  SetAsDefaultBrowserDialogData *data;
-
-  dialog = adw_alert_dialog_new (NULL, NULL);
-
-  adw_alert_dialog_set_heading (ADW_ALERT_DIALOG (dialog), _("Set as Default Browser?"));
-#if !TECH_PREVIEW
-  adw_alert_dialog_set_body (ADW_ALERT_DIALOG (dialog), _("Use Web as your default web browser and for opening external links"));
-#else
-  adw_alert_dialog_set_body (ADW_ALERT_DIALOG (dialog), _("Use Epiphany Technology Preview as your default web browser and for opening external links"));
-#endif
-
-  adw_alert_dialog_add_responses (ADW_ALERT_DIALOG (dialog),
-                                  "close", _("_Ask Again Later"),
-                                  "no", _("_No"),
-                                  "yes", _("_Yes"),
-                                  NULL);
-  adw_alert_dialog_set_response_appearance (ADW_ALERT_DIALOG (dialog), "no", ADW_RESPONSE_DESTRUCTIVE);
-  adw_alert_dialog_set_response_appearance (ADW_ALERT_DIALOG (dialog), "yes", ADW_RESPONSE_SUGGESTED);
-
-  g_signal_connect (dialog, "response::yes", G_CALLBACK (set_as_default_browser), NULL);
-  g_signal_connect (dialog, "response::no", G_CALLBACK (ignore_default_browser), NULL);
-
-  /* Ensure the main window is already mapped as otherwise the dialog
-   * might show below the main window */
-  data = set_as_default_browser_dialog_data_new (dialog, GTK_WIDGET (window));
-  g_idle_add_once ((GSourceOnceFunc)show_default_browser_dialog, g_steal_pointer (&data));
-}
-
-static gboolean
-is_browser_default (void)
-{
-  g_autoptr (GAppInfo) info = g_app_info_get_default_for_type (supported_mime_types[0], TRUE);
-
-  if (info) {
-    g_autofree gchar *id = g_strconcat (APPLICATION_ID, ".desktop", NULL);
-
-    if (strcmp (g_app_info_get_id (info), id) == 0)
-      return TRUE;
-  }
-
-  return FALSE;
-}
-
 static void
 ephy_window_dispose (GObject *object)
 {
@@ -3948,11 +3837,8 @@ ephy_window_show (GtkWidget *widget)
 
   GTK_WIDGET_CLASS (ephy_window_parent_class)->show (widget);
 
-  /* Check for default browser */
-  if (g_settings_get_boolean (EPHY_SETTINGS_MAIN, EPHY_PREFS_ASK_FOR_DEFAULT) &&
-      !is_browser_default () &&
-      !ephy_profile_dir_is_web_application ())
-    add_default_browser_question (window);
+  /* Nonton is a standalone video app, not a general web browser, so it
+   * never asks to become the default browser. */
 }
 
 static void
