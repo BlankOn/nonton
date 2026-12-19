@@ -46,10 +46,14 @@ whitelist. It is modelled on
   The system profile is not changed.
 - **Player feedback.** A spinner covers the player while it loads or
   buffers. Videos always autoplay; one that doesn't start is asked again,
-  then played muted. When the player can't load, a video won't start or
-  keeps buffering for 20 s, or playback stops moving for 15 s, a message
-  with "Try Again" replaces it. YouTube player errors get their own message
-  and error number.
+  then played muted. Each stage has its own time limit: YouTube's player
+  API script 30 s, the embedded player becoming ready 45 s, a video
+  starting or buffering 20 s, and a "playing" video must move within 15 s.
+  The first time a limit runs out, the player is quietly rebuilt; the
+  second time, a message with "Try Again" replaces it. YouTube player
+  errors get their own message and error number. These problems are always
+  printed as warnings (`Nonton page: …`), even without `NONTON_DEBUG`, so a
+  grown-up can see the cause in the terminal or with `journalctl --user`.
 - **Hardening.**
   - `javascript:` URLs typed into the address bar do nothing.
   - The web inspector is off by default. Set `NONTON_DEVTOOLS=1` to enable it.

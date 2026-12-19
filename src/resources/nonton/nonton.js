@@ -34,6 +34,12 @@
     bridge({ type: 'log', message: String(message) });
   }
 
+  /* Problems a grown-up may need to report: always printed by the browser,
+   * even without NONTON_DEBUG. */
+  function warn(message) {
+    bridge({ type: 'warn', message: String(message) });
+  }
+
   window.addEventListener('error', (e) => log('error: ' + e.message + ' at ' + e.lineno));
 
   /* Builds DOM nodes without innerHTML, so titles can never inject markup. */
@@ -550,15 +556,17 @@
       ytApi = new Promise((resolve, reject) => {
         const script = document.createElement('script');
         const fail = (why) => {
-          log('could not load the YouTube player API: ' + why);
+          warn('could not load the YouTube player API (' + script.src + '): ' + why);
           clearTimeout(timer);
           script.remove();
           ytApi = null;
           reject(new Error(why));
         };
-        const timer = setTimeout(() => fail('timeout'), PLAYER_STUCK_MS);
+        const started = Date.now();
+        const timer = setTimeout(() => fail('timeout after ' + PLAYER_API_MS / 1000 + ' s'), PLAYER_API_MS);
         window.onYouTubeIframeAPIReady = () => {
           clearTimeout(timer);
+          log('player API loaded in ' + (Date.now() - started) + ' ms');
           resolve(window.YT);
         };
         script.src = 'https://www.youtube.com/iframe_api';
@@ -569,7 +577,12 @@
     return ytApi;
   }
 
-  /* How long loading or buffering may take before we call it stuck. */
+  /* How long YouTube's small player API script may take to load. */
+  const PLAYER_API_MS = 30000;
+  /* How long the embedded player (about 1 MB of script plus the video page)
+   * may take to become ready. Slow connections need a while. */
+  const PLAYER_READY_MS = 45000;
+  /* How long starting or buffering a video may take before we call it stuck. */
   const PLAYER_STUCK_MS = 20000;
   /* How long a "playing" video may show no progress before we call it stuck. */
   const PLAYER_STALL_MS = 15000;
@@ -628,6 +641,7 @@
     let kickTimer = 0;
     let kicks = 0;
     let failed = false;   /* an error is shown: ignore the player until Try Again */
+    let autoRetried = false;   /* one silent retry per video before an error */
     let progressTimer = 0;
     let lastTime = -1;
     let lastProgress = 0;
@@ -660,13 +674,26 @@
       kickTimer = 0;
     }
 
-    /* Calls the video stuck unless something resets the watchdog first. */
-    function armWatchdog(what) {
+    /* Calls the video stuck unless something resets the watchdog first.
+     * The first time, the player is quietly rebuilt; after that the child
+     * sees a message. */
+    function armWatchdog(what, ms) {
       clearTimeout(watchdog);
       watchdog = setTimeout(() => {
-        log('player stuck (' + what + ') for ' + currentId);
-        showPlayerError(what === 'api' ? S.playerApiError : S.playerSlow);
-      }, PLAYER_STUCK_MS);
+        watchdog = 0;
+        warn('player stuck (' + what + ', ' + (ms || PLAYER_STUCK_MS) / 1000 + ' s) for ' + currentId +
+             (autoRetried ? '' : '; retrying'));
+        failOrRetry(S.playerSlow);
+      }, ms || PLAYER_STUCK_MS);
+    }
+
+    function failOrRetry(message, code) {
+      if (!autoRetried && code === undefined) {
+        autoRetried = true;
+        retryPlayer();
+        return;
+      }
+      showPlayerError(message, code);
     }
 
     function disarm() {
@@ -688,7 +715,7 @@
           lastTime = t;
           lastProgress = Date.now();
         } else if (Date.now() - lastProgress > PLAYER_STALL_MS) {
-          log('player stalled at ' + t + 's for ' + currentId);
+          warn('player stalled at ' + t + ' s for ' + currentId);
           showPlayerError(S.playerStalled);
         }
       }, 1000);
@@ -749,6 +776,7 @@
           disarm();
           stopKick();
           kicks = 0;
+          autoRetried = false;
           startProgress();
           break;
         default:   /* paused or ended: the child's choice */
@@ -845,10 +873,13 @@
       }
       if (player)
         return;   /* still starting; onReady picks up currentId */
-      armWatchdog('api');
+      /* loadYouTubeApi() has its own time limit. */
+      disarm();
       loadYouTubeApi().then((YT) => {
         if (destroyed)
           return;
+        const created = Date.now();
+        armWatchdog('ready', PLAYER_READY_MS);
         player = new YT.Player('player', {
           host: 'https://www.youtube-nocookie.com',
           videoId: currentId,
@@ -858,7 +889,7 @@
           },
           events: {
             onReady: (e) => {
-              log('player ready for ' + currentId);
+              log('player ready in ' + (Date.now() - created) + ' ms for ' + currentId);
               playerReady = true;
               armWatchdog('load');
               const loaded = e.target.getVideoData && e.target.getVideoData().video_id;
@@ -888,14 +919,14 @@
                 goNext();
             },
             onError: (e) => {
-              log('player error ' + e.data + ' for ' + currentId);
+              warn('player error ' + e.data + ' for ' + currentId);
               showPlayerError(S[PLAYER_ERRORS[e.data]], e.data);
             },
           },
         });
       }, () => {
         if (!destroyed)
-          showPlayerError(S.playerApiError);
+          failOrRetry(S.playerApiError);
       });
     }
 
@@ -909,6 +940,7 @@
         renderInfo();
         if (id !== currentId) {
           currentId = id;
+          autoRetried = false;
           descriptionExpanded = false;
           startPlayer(id);
         }

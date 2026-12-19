@@ -1965,6 +1965,10 @@ script_message_cb (WebKitUserContentManager *ucm,
     /* Only offered while Kancil blocks the page. */
     if (!whitelist_usable ())
       g_application_quit (g_application_get_default ());
+  } else if (g_strcmp0 (type, "warn") == 0) {
+    g_autoptr (JSCValue) msg = jsc_value_object_get_property (value, "message");
+    g_autofree char *text = jsc_value_to_string (msg);
+    g_warning ("Nonton page: %s", text);
   } else if (g_strcmp0 (type, "log") == 0) {
     g_autoptr (JSCValue) msg = jsc_value_object_get_property (value, "message");
     g_autofree char *text = jsc_value_to_string (msg);
