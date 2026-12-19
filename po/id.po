@@ -5262,3 +5262,38 @@ msgstr "Coba Lagi"
 msgctxt "nonton"
 msgid "Close Nonton"
 msgstr "Tutup Nonton"
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Can’t load the video player. Check the internet connection."
+msgstr "Pemutar video tidak bisa dimuat. Periksa sambungan internet."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "This video is taking too long to load. Check the internet connection."
+msgstr "Video ini terlalu lama dimuat. Periksa sambungan internet."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "This video stopped playing."
+msgstr "Video ini berhenti diputar."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "This video link doesn’t work."
+msgstr "Tautan video ini tidak berfungsi."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "This video can’t be played on this computer."
+msgstr "Video ini tidak bisa diputar di komputer ini."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "This video was removed or made private."
+msgstr "Video ini sudah dihapus atau dijadikan pribadi."
+
+#: embed/ephy-nonton.c
+msgctxt "nonton"
+msgid "Error %s"
+msgstr "Galat %s"

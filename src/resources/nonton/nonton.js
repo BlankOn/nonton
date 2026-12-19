@@ -69,6 +69,7 @@
     play: 'M8 5v14l11-7z',
     blocked: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 1 6.32 12.9L7.1 5.68A7.96 7.96 0 0 1 12 4zM4 12c0-1.85.63-3.55 1.68-4.9L16.9 18.32A8 8 0 0 1 4 12z',
     tv: 'M21 3H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5v2h8v-2h5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 14H3V5h18v12zM10 8v6l5-3z',
+    warning: 'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z',
     lock: 'M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 5a3 3 0 0 1 6 0v3H9V6zm3 8a2 2 0 0 1 1 3.73V20h-2v-2.27A2 2 0 0 1 12 14z',
     search: 'M20.87 20.17l-5.59-5.59A6.96 6.96 0 0 0 17 10a7 7 0 1 0-7 7c1.75 0 3.35-.65 4.58-1.71l5.59 5.59.7-.71zM10 16a6 6 0 1 1 0-12 6 6 0 0 1 0 12z',
   };
@@ -540,18 +541,52 @@
 
   let ytApi = null;
 
+  /* Loads YouTube's player API once. Fails when the script can't be loaded
+   * or doesn't start in time, so the next try loads it again. */
   function loadYouTubeApi() {
+    if (window.YT && window.YT.Player)
+      return Promise.resolve(window.YT);
     if (!ytApi) {
-      ytApi = new Promise((resolve) => {
-        window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+      ytApi = new Promise((resolve, reject) => {
         const script = document.createElement('script');
+        const fail = (why) => {
+          log('could not load the YouTube player API: ' + why);
+          clearTimeout(timer);
+          script.remove();
+          ytApi = null;
+          reject(new Error(why));
+        };
+        const timer = setTimeout(() => fail('timeout'), PLAYER_STUCK_MS);
+        window.onYouTubeIframeAPIReady = () => {
+          clearTimeout(timer);
+          resolve(window.YT);
+        };
         script.src = 'https://www.youtube.com/iframe_api';
-        script.onerror = () => log('could not load the YouTube player API');
+        script.onerror = () => fail('network');
         document.head.append(script);
       });
     }
     return ytApi;
   }
+
+  /* How long loading or buffering may take before we call it stuck. */
+  const PLAYER_STUCK_MS = 20000;
+  /* How long a "playing" video may show no progress before we call it stuck. */
+  const PLAYER_STALL_MS = 15000;
+  /* Videos always autoplay. When a loaded video hasn't started after this
+   * long, ask again, and then try muted (browsers always allow muted
+   * autoplay; the player shows its own unmute button). */
+  const PLAYER_KICK_MS = 3000;
+
+  /* YouTube player error codes (onError). */
+  const PLAYER_ERRORS = {
+    2: 'playerErrorBadLink',
+    5: 'playerErrorCantPlay',
+    100: 'playerErrorRemoved',
+    101: 'unavailable',
+    150: 'unavailable',
+    153: 'unavailable',
+  };
 
   function autoplayEnabled() {
     return localStorage.getItem('nonton-autoplay') !== 'off';
@@ -572,6 +607,10 @@
     let descriptionExpanded = false;
 
     function showOverlay(children) {
+      setLoading(false);
+      disarm();
+      stopKick();
+      stopProgress();
       overlay.replaceChildren(...children);
       if (!overlay.isConnected)
         playerBox.append(overlay);
@@ -579,6 +618,146 @@
 
     function hideOverlay() {
       overlay.remove();
+    }
+
+    /* ---- Player status: spinner while loading, message when stuck ---- */
+
+    const loading = h('div', { class: 'player-loading', hidden: true }, h('div', { class: 'spinner' }));
+    playerBox.append(loading);
+    let watchdog = 0;
+    let kickTimer = 0;
+    let kicks = 0;
+    let failed = false;   /* an error is shown: ignore the player until Try Again */
+    let progressTimer = 0;
+    let lastTime = -1;
+    let lastProgress = 0;
+
+    function setLoading(on) {
+      loading.hidden = !on;
+    }
+
+    /* Starts a loaded video that is just sitting there. */
+    function scheduleKick() {
+      clearTimeout(kickTimer);
+      kickTimer = setTimeout(() => {
+        if (!player || !playerReady || player.getPlayerState() === 1)
+          return;
+        kicks++;
+        if (kicks === 1) {
+          log('player kick: play for ' + currentId);
+        } else {
+          log('player kick: play muted for ' + currentId);
+          player.mute();
+        }
+        player.playVideo();
+        if (kicks < 2)
+          scheduleKick();
+      }, PLAYER_KICK_MS);
+    }
+
+    function stopKick() {
+      clearTimeout(kickTimer);
+      kickTimer = 0;
+    }
+
+    /* Calls the video stuck unless something resets the watchdog first. */
+    function armWatchdog(what) {
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => {
+        log('player stuck (' + what + ') for ' + currentId);
+        showPlayerError(what === 'api' ? S.playerApiError : S.playerSlow);
+      }, PLAYER_STUCK_MS);
+    }
+
+    function disarm() {
+      clearTimeout(watchdog);
+      watchdog = 0;
+    }
+
+    /* While "playing", the time must move. A frozen or black video that
+     * never advances is reported instead of left on screen. */
+    function startProgress() {
+      stopProgress();
+      lastTime = -1;
+      lastProgress = Date.now();
+      progressTimer = setInterval(() => {
+        const t = player && player.getCurrentTime ? player.getCurrentTime() : -1;
+        if (t !== lastTime) {
+          if (Math.floor(t / 5) !== Math.floor(lastTime / 5))
+            log('player at ' + Math.round(t) + 's for ' + currentId);
+          lastTime = t;
+          lastProgress = Date.now();
+        } else if (Date.now() - lastProgress > PLAYER_STALL_MS) {
+          log('player stalled at ' + t + 's for ' + currentId);
+          showPlayerError(S.playerStalled);
+        }
+      }, 1000);
+    }
+
+    function stopProgress() {
+      clearInterval(progressTimer);
+      progressTimer = 0;
+    }
+
+    function showPlayerError(message, code) {
+      failed = true;
+      if (player && playerReady) {
+        try { player.stopVideo(); } catch (e) { /* the player may be gone */ }
+      }
+      showOverlay([
+        h('svg', { class: 'illustration', viewBox: '0 0 24 24', width: 56, height: 56, 'aria-hidden': 'true' }, h('path', { d: ICONS.warning, fill: '#fff' })),
+        h('div', { class: 'player-error-title' }, message || S.unavailable),
+        code !== undefined ? h('div', { class: 'player-error-code' }, fmt(S.playerErrorCode, code)) : null,
+        h('button', { class: 'pill-button', type: 'button', onclick: retryPlayer }, S.kancilRetry),
+      ].filter(Boolean));
+    }
+
+    /* Starts over with a new player, and loads the API again if needed. */
+    function retryPlayer() {
+      log('player retry for ' + currentId);
+      if (player && player.destroy) {
+        try { player.destroy(); } catch (e) { /* ignore */ }
+      }
+      player = null;
+      playerReady = false;
+      if (!document.getElementById('player'))
+        playerBox.prepend(h('div', { id: 'player' }));
+      if (currentId)
+        startPlayer(currentId);
+    }
+
+    function onPlayerState(state) {
+      log('player state ' + state + ' for ' + currentId);
+      if (failed)
+        return;
+      switch (state) {
+        case -1:   /* unstarted: keep the watchdog running, and start it */
+        case 5:    /* cued */
+          setLoading(true);
+          stopProgress();
+          if (!watchdog)
+            armWatchdog('start');
+          scheduleKick();
+          break;
+        case 3:    /* buffering */
+          setLoading(true);
+          armWatchdog('buffering');
+          stopProgress();
+          break;
+        case 1:    /* playing */
+          setLoading(false);
+          disarm();
+          stopKick();
+          kicks = 0;
+          startProgress();
+          break;
+        default:   /* paused or ended: the child's choice */
+          setLoading(false);
+          disarm();
+          stopKick();
+          stopProgress();
+          break;
+      }
     }
 
     function upNextList() {
@@ -654,13 +833,19 @@
     }
 
     function startPlayer(id) {
+      failed = false;
       hideOverlay();
+      setLoading(true);
+      kicks = 0;
       if (player && playerReady) {
+        armWatchdog('load');
         player.loadVideoById(id);
+        scheduleKick();
         return;
       }
       if (player)
         return;   /* still starting; onReady picks up currentId */
+      armWatchdog('api');
       loadYouTubeApi().then((YT) => {
         if (destroyed)
           return;
@@ -673,13 +858,17 @@
           },
           events: {
             onReady: (e) => {
+              log('player ready for ' + currentId);
               playerReady = true;
+              armWatchdog('load');
               const loaded = e.target.getVideoData && e.target.getVideoData().video_id;
               if (currentId && loaded !== currentId)
                 e.target.loadVideoById(currentId);
               e.target.playVideo();
+              scheduleKick();
             },
             onStateChange: (e) => {
+              onPlayerState(e.data);
               /* Videos played from inside the player (end screens) must be
                * whitelisted too. */
               const data = e.target.getVideoData ? e.target.getVideoData() : null;
@@ -700,10 +889,13 @@
             },
             onError: (e) => {
               log('player error ' + e.data + ' for ' + currentId);
-              showOverlay([h('div', {}, S.unavailable)]);
+              showPlayerError(S[PLAYER_ERRORS[e.data]], e.data);
             },
           },
         });
+      }, () => {
+        if (!destroyed)
+          showPlayerError(S.playerApiError);
       });
     }
 
@@ -782,6 +974,9 @@
       },
       destroy() {
         destroyed = true;
+        disarm();
+        stopKick();
+        stopProgress();
         if (player && player.destroy)
           player.destroy();
         player = null;

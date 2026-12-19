@@ -1589,6 +1589,15 @@ static const struct {
   { "playlistNotFound", NC_("nonton", "This playlist isn’t in your list") },
   { "whitelistError", NC_("nonton", "The whitelist file has an error:") },
   { "playAll", NC_("nonton", "Play all") },
+  /* Player problems, shown over the video. */
+  { "playerApiError", NC_("nonton", "Can’t load the video player. Check the internet connection.") },
+  { "playerSlow", NC_("nonton", "This video is taking too long to load. Check the internet connection.") },
+  { "playerStalled", NC_("nonton", "This video stopped playing.") },
+  { "playerErrorBadLink", NC_("nonton", "This video link doesn’t work.") },
+  { "playerErrorCantPlay", NC_("nonton", "This video can’t be played on this computer.") },
+  { "playerErrorRemoved", NC_("nonton", "This video was removed or made private.") },
+  /* Translators: %s is a YouTube player error number, for grown-ups. */
+  { "playerErrorCode", NC_("nonton", "Error %s") },
   /* Kancil parental controls. Nonton can't be used until these are fixed. */
   { "kancilChecking", NC_("nonton", "Checking Kancil…") },
   { "kancilMissingTitle", NC_("nonton", "Kancil isn’t installed") },

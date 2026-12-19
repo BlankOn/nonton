@@ -1,3 +1,17 @@
+nonton (51.3+nonton3) sinambung; urgency=medium
+
+  * Show a spinner over the player while it loads or buffers, instead of a
+    black box.
+  * Videos always autoplay: a video that doesn't start is asked to play
+    again, then played muted.
+  * Show a message with "Try Again" when the player is stuck: the player
+    can't be loaded, a video won't start or keeps buffering for 20 s, or
+    playback stops moving for 15 s. YouTube player errors get their own
+    message (bad link, can't play here, removed or private) and the error
+    number.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Sat, 19 Dec 2026 12:54:18 +0700
+
 nonton (51.3+nonton2) sinambung; urgency=medium
 
   * Add a Back button to the header bar. It also steps back through
