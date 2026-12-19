@@ -24,6 +24,7 @@
 #include "ephy-file-helpers.h"
 #include "ephy-settings.h"
 #include "ephy-web-process-extension.h"
+#include "nonton-power-profile.h"
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wmissing-prototypes"
@@ -39,6 +40,10 @@ webkit_web_process_extension_initialize_with_user_data (WebKitWebProcessExtensio
   gboolean should_remember_passwords;
   g_autoptr (GVariant) web_extensions = NULL;
   g_autoptr (GError) error = NULL;
+
+  /* Before WebKit creates a page: videos must autoplay even when the
+   * computer is in power-saver mode. */
+  nonton_power_profile_monitor_register ();
 
   ephy_debug_set_fatal_criticals ();
 

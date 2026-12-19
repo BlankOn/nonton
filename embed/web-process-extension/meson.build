@@ -17,6 +17,7 @@ web_process_extension_sources = [
   'ephy-web-process-extension.c',
   'ephy-web-process-extension-main.c',
   'ephy-web-overview-model.c',
+  'nonton-power-profile.c',
   web_process_extension_resources,
   web_extension_common_sources,
 ]

@@ -37,6 +37,19 @@ whitelist. It is modelled on
   | Any other website | Shows the "blocked" page |
 
   Set the `nonton-web-policy` setting to `open` to allow other websites.
+- **Videos play in power-saver mode.** WebKit treats the desktop's "Power
+  Saver" profile as low power mode and then refuses to start any video
+  without a click. Laptops switch to Power Saver on their own when the
+  battery runs low, which left the player black. Nonton's web-process
+  extension (`embed/web-process-extension/nonton-power-profile.c`) gives its
+  web processes a power profile monitor that never reports power-saver mode.
+  The system profile is not changed.
+- **Player feedback.** A spinner covers the player while it loads or
+  buffers. Videos always autoplay; one that doesn't start is asked again,
+  then played muted. When the player can't load, a video won't start or
+  keeps buffering for 20 s, or playback stops moving for 15 s, a message
+  with "Try Again" replaces it. YouTube player errors get their own message
+  and error number.
 - **Hardening.**
   - `javascript:` URLs typed into the address bar do nothing.
   - The web inspector is off by default. Set `NONTON_DEVTOOLS=1` to enable it.
