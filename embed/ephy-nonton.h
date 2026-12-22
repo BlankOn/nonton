@@ -47,4 +47,7 @@ gboolean ephy_nonton_decide_policy          (WebKitWebView            *view,
                                              WebKitPolicyDecision     *decision,
                                              WebKitPolicyDecisionType  type);
 
+char    *ephy_nonton_reload_after_termination (WebKitWebView *view,
+                                               const char    *address);
+
 G_END_DECLS

@@ -788,8 +788,15 @@ process_terminated_cb (EphyWebView                       *web_view,
     widget = gtk_widget_get_parent (widget);
 
   if (widget && !ephy_embed_has_load_pending (EPHY_EMBED (widget))) {
-    ephy_web_view_load_error_page (web_view, ephy_web_view_get_address (web_view),
-                                   error_page, NULL, NULL);
+    /* Nonton: reload the Nonton page instead of showing the crash page. */
+    g_autofree char *nonton_uri = ephy_nonton_reload_after_termination (WEBKIT_WEB_VIEW (web_view),
+                                                                        ephy_web_view_get_address (web_view));
+
+    if (nonton_uri)
+      ephy_web_view_load_url (web_view, nonton_uri);
+    else
+      ephy_web_view_load_error_page (web_view, ephy_web_view_get_address (web_view),
+                                     error_page, NULL, NULL);
   }
 }
 

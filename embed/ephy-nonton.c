@@ -59,6 +59,12 @@
 #define KANCIL_UNIT           "kancil.service"
 #define KANCIL_POLL_SECS      30
 
+/* A Nonton page whose web process ended is reloaded, unless that already
+ * happened this recently (then the crash page shows, so it can't loop). */
+#define RELOAD_AFTER_TERMINATION_MIN_SECS 60
+/* The page may ask for a fresh web process this often at most. */
+#define RESTART_WEB_PROCESS_MIN_SECS      120
+
 typedef enum {
   KANCIL_CHECKING,   /* first check still running */
   KANCIL_OK,
@@ -154,6 +160,9 @@ static Nonton *nonton;
 static void push_update (void);
 static void refresh (void);
 static void kancil_check (void);
+static WebKitWebView *view_for_ucm (WebKitUserContentManager *ucm);
+static gboolean restart_web_process (WebKitWebView *view,
+                                     const char    *uri);
 static void schedule_save (void);
 
 static void
@@ -1959,6 +1968,14 @@ script_message_cb (WebKitUserContentManager *ucm,
 
   if (g_strcmp0 (type, "refresh") == 0) {
     refresh ();
+  } else if (g_strcmp0 (type, "restart") == 0) {
+    g_autoptr (JSCValue) url_value = jsc_value_object_get_property (value, "url");
+    g_autofree char *url = jsc_value_to_string (url_value);
+
+    result = jsc_value_new_boolean (jsc_value_get_context (value),
+                                    restart_web_process (view_for_ucm (ucm), url));
+    webkit_script_message_reply_return_value (reply, result);
+    return TRUE;
   } else if (g_strcmp0 (type, "kancil-retry") == 0) {
     kancil_check ();
   } else if (g_strcmp0 (type, "quit") == 0) {
@@ -1980,6 +1997,88 @@ script_message_cb (WebKitUserContentManager *ucm,
   result = jsc_value_new_null (jsc_value_get_context (value));
   webkit_script_message_reply_return_value (reply, result);
   return TRUE;
+}
+
+/* The web process behind a Nonton page can end up unable to load YouTube's
+ * player after running for days (seen after 3 days with sleep and network
+ * changes), while a new one works at once. The page asks for a new web
+ * process when the player still isn't ready after a quiet rebuild. */
+
+static WebKitWebView *
+view_for_ucm (WebKitUserContentManager *ucm)
+{
+  for (GList *l = nonton->views; l; l = l->next) {
+    if (webkit_web_view_get_user_content_manager (l->data) == ucm)
+      return l->data;
+  }
+  return NULL;
+}
+
+static gboolean
+too_soon (GObject    *object,
+          const char *key,
+          int         min_secs)
+{
+  gint64 now = g_get_monotonic_time ();
+  gint64 *last = g_object_get_data (object, key);
+
+  if (last && now - *last < (gint64)min_secs * G_USEC_PER_SEC)
+    return TRUE;
+  last = g_new (gint64, 1);
+  *last = now;
+  g_object_set_data_full (object, key, last, g_free);
+  return FALSE;
+}
+
+static gboolean
+terminate_web_process_cb (gpointer data)
+{
+  webkit_web_view_terminate_web_process (data);
+  return G_SOURCE_REMOVE;
+}
+
+static gboolean
+restart_web_process (WebKitWebView *view,
+                     const char    *uri)
+{
+  if (!view || !ephy_nonton_is_nonton_uri (uri))
+    return FALSE;
+  if (too_soon (G_OBJECT (view), "nonton-restarted-at", RESTART_WEB_PROCESS_MIN_SECS))
+    return FALSE;
+
+  g_warning ("Nonton: restarting the web process for %s", uri);
+  g_object_set_data_full (G_OBJECT (view), "nonton-reload-uri", g_strdup (uri), g_free);
+  /* After the reply has reached the page. */
+  g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, terminate_web_process_cb,
+                   g_object_ref (view), g_object_unref);
+  return TRUE;
+}
+
+/* Called when the web process behind @view ended (crash, kill or our own
+ * restart). Returns the Nonton address to load instead of the crash page,
+ * or NULL. */
+char *
+ephy_nonton_reload_after_termination (WebKitWebView *view,
+                                      const char    *address)
+{
+  g_autofree char *uri = NULL;
+
+  if (!nonton)
+    return NULL;
+
+  uri = g_strdup (g_object_get_data (G_OBJECT (view), "nonton-reload-uri"));
+  g_object_set_data (G_OBJECT (view), "nonton-reload-uri", NULL);
+  if (!uri && ephy_nonton_is_nonton_uri (address))
+    uri = g_strdup (address);
+  if (!uri)
+    return NULL;
+
+  if (too_soon (G_OBJECT (view), "nonton-reloaded-at", RELOAD_AFTER_TERMINATION_MIN_SECS)) {
+    g_warning ("Nonton: web process ended again within %d s, not reloading", RELOAD_AFTER_TERMINATION_MIN_SECS);
+    return NULL;
+  }
+  g_warning ("Nonton: web process of view %p ended, reloading %s", view, uri);
+  return g_steal_pointer (&uri);
 }
 
 static void

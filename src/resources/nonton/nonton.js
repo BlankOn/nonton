@@ -687,13 +687,27 @@
       }, ms || PLAYER_STUCK_MS);
     }
 
+    /* Recovery for a player that won't load or play: first rebuild it
+     * quietly; then ask the browser for a fresh web process, which reloads
+     * this page (one left running for days can stop loading YouTube's
+     * player). Only if that was done recently does the child see the
+     * message. */
     function failOrRetry(message, code) {
-      if (!autoRetried && code === undefined) {
+      if (code !== undefined) {
+        showPlayerError(message, code);
+        return;
+      }
+      if (!autoRetried) {
         autoRetried = true;
         retryPlayer();
         return;
       }
-      showPlayerError(message, code);
+      warn('asking for a new web process for ' + currentId);
+      setLoading(true);
+      bridge({ type: 'restart', url: location.href }).then((ok) => {
+        if (!ok && !destroyed)
+          showPlayerError(message);
+      });
     }
 
     function disarm() {
@@ -716,7 +730,8 @@
           lastProgress = Date.now();
         } else if (Date.now() - lastProgress > PLAYER_STALL_MS) {
           warn('player stalled at ' + t + ' s for ' + currentId);
-          showPlayerError(S.playerStalled);
+          stopProgress();
+          failOrRetry(S.playerStalled);
         }
       }, 1000);
     }
@@ -891,6 +906,8 @@
             onReady: (e) => {
               log('player ready in ' + (Date.now() - created) + ' ms for ' + currentId);
               playerReady = true;
+              if (failed)
+                return;   /* a message is shown: wait for Try Again */
               armWatchdog('load');
               const loaded = e.target.getVideoData && e.target.getVideoData().video_id;
               if (currentId && loaded !== currentId)
