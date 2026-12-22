@@ -77,6 +77,12 @@ whitelist. It is modelled on
     bookmarks, history, preferences, printing, saving or page source
   - it never asks to become the default browser, and its desktop file does not
     register it for web links or HTML files
+  - one tab in one window: opening Nonton again (or a link to it) opens a
+    fresh tab, with a fresh web process, and closes the old one without
+    asking; old tabs are only restored after a crash
+    (`restore-session-policy` is `crashed`)
+  - no right-click menu except in text fields, so there is no "open in new
+    tab/window" or "download video"
   - its default profile lives in `~/.local/share/nonton`, so it never shares
     data with an installed GNOME Web
 

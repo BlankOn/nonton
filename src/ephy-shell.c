@@ -23,6 +23,7 @@
 #include "config.h"
 
 #include "ephy-shell.h"
+#include "ephy-nonton.h"
 
 #include <glib/gi18n.h>
 #include <gtk/gtk.h>
@@ -1625,7 +1626,9 @@ open_uris_data_new (EphyShell        *shell,
     data->window = ephy_window_new ();
   } else {
     data->window = EPHY_WINDOW (gtk_application_get_active_window (GTK_APPLICATION (shell)));
-    data->reuse_empty_tab = TRUE;
+    /* Nonton opens a fresh tab (and web process) every time; the old tab is
+     * closed once the new one is in (see ephy-window.c). */
+    data->reuse_empty_tab = !ephy_nonton_is_active ();
 
     if (data->window && !fullscreen_lockdown &&
         gtk_window_is_fullscreen (GTK_WINDOW (data->window)) &&

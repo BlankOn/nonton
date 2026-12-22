@@ -65,10 +65,10 @@
 			<description>Force new window requests to be opened in tabs instead of using a new window.</description>
 		</key>
 		<key type="b" name="warn-on-close-unsubmitted-data">
-			<default>true</default>
+			<default>false</default>
 		</key>
                 <key name="restore-session-policy" enum="org.gnome.Epiphany.EphyPrefsRestoreSessionPolicy">
-                        <default>'always'</default>
+                        <default>'crashed'</default>
                         <summary>Whether to automatically restore the last session</summary>
                         <description>Defines how the session will be restored during startup. Allowed values are “always” (the previous state of the application is always restored) and “crashed” (the session is only restored if the application crashes).</description>
                 </key>

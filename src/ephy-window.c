@@ -1592,6 +1592,7 @@ populate_context_menu (WebKitWebView       *web_view,
   WebKitContextMenuItem *mute_item = NULL;
   WebKitContextMenuItem *toggle_controls_item = NULL;
   WebKitContextMenuItem *toggle_loop_item = NULL;
+
   WebKitContextMenuItem *fullscreen_item = NULL;
   WebKitContextMenuItem *paste_as_plain_text_item = NULL;
   WebKitContextMenuItem *delete_item = NULL;
@@ -1623,6 +1624,12 @@ populate_context_menu (WebKitWebView       *web_view,
 
   if (fullscreen_lockdown || g_settings_get_boolean (EPHY_SETTINGS_LOCKDOWN, EPHY_PREFS_LOCKDOWN_CONTEXT_MENU))
     return GDK_EVENT_STOP;
+
+  /* Nonton: no context menu except in text fields (copy and paste). It
+   * would offer to open links in new tabs or windows, or to download the
+   * video. */
+  if (ephy_nonton_is_active () && !webkit_hit_test_result_context_is_editable (hit_test_result))
+    return TRUE;
 
   window_action_group = ephy_window_get_action_group (window, "win");
   toolbar_action_group = ephy_window_get_action_group (window, "toolbar");
@@ -3296,6 +3303,43 @@ permission_requested_cb (EphyWebView             *view,
   adw_dialog_present (dialog, GTK_WIDGET (window));
 }
 
+/* Nonton has one tab in one window. Whatever adds a tab (opening Nonton
+ * again, a link, a restored session), the older tabs and windows are closed
+ * right after, without asking. A new tab also gets a fresh web process. */
+typedef struct {
+  EphyWindow *window;
+  EphyEmbed *keep;
+} NontonSingleTabData;
+
+static void
+nonton_single_tab_cb (NontonSingleTabData *data)
+{
+  GtkApplication *app = GTK_APPLICATION (ephy_shell_get_default ());
+  g_autoptr (GList) windows = g_list_copy (gtk_application_get_windows (app));
+  g_autoptr (GList) tabs = NULL;
+
+  if (gtk_widget_get_parent (GTK_WIDGET (data->keep))) {
+    for (GList *l = windows; l; l = l->next) {
+      if (EPHY_IS_WINDOW (l->data) && l->data != (gpointer)data->window) {
+        LOG ("Nonton: closing another window %p", l->data);
+        gtk_window_destroy (GTK_WINDOW (l->data));
+      }
+    }
+
+    tabs = ephy_embed_container_get_children (EPHY_EMBED_CONTAINER (data->window));
+    for (GList *l = tabs; l; l = l->next) {
+      if (l->data != (gpointer)data->keep) {
+        LOG ("Nonton: closing an older tab %p", l->data);
+        ephy_tab_view_close (data->window->tab_view, GTK_WIDGET (l->data));
+      }
+    }
+  }
+
+  g_object_unref (data->window);
+  g_object_unref (data->keep);
+  g_free (data);
+}
+
 static void
 tab_view_page_attached_cb (AdwTabView *tab_view,
                            AdwTabPage *page,
@@ -3323,6 +3367,14 @@ tab_view_page_attached_cb (AdwTabView *tab_view,
   if (window->present_on_insert) {
     window->present_on_insert = FALSE;
     g_idle_add_once ((GSourceOnceFunc)present_on_idle_cb, g_object_ref (window));
+  }
+
+  if (ephy_nonton_is_active ()) {
+    NontonSingleTabData *data = g_new (NontonSingleTabData, 1);
+
+    data->window = g_object_ref (window);
+    data->keep = g_object_ref (embed);
+    g_idle_add_once ((GSourceOnceFunc)nonton_single_tab_cb, data);
   }
 }
 
