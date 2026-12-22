@@ -262,6 +262,17 @@ body.sidebar-open .scrim { display: block; position: fixed; inset: var(--topbar-
   text-align: center; font-size: 18px;
 }
 
+/* The one YouTube player, laid over the watch page's slot (see nonton.js).
+ * Above the page, below the floating sidebar (15/20) and the top bar (30). */
+.player-dock { position: absolute; z-index: 5; }
+.player-dock .player-box { width: 100%; height: 100%; max-height: none; margin: 0; }
+/* Parked: out of sight but still laid out, so a warming-up player starts. */
+.player-dock.parked {
+  position: fixed; left: -10000px; top: 0; width: 640px; height: 360px;
+  visibility: hidden; pointer-events: none;
+}
+.player-slot { background: #000; }
+
 /* Spinner over the player while it loads or buffers. It lets clicks
  * through, so the player's own play button still works. */
 .player-loading {

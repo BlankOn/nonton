@@ -44,6 +44,17 @@ whitelist. It is modelled on
   extension (`embed/web-process-extension/nonton-power-profile.c`) gives its
   web processes a power profile monitor that never reports power-saver mode.
   The system profile is not changed.
+- **Fast video starts.** There is one YouTube player for the whole session.
+  It is warmed up about a second after startup, with an allowed video cued,
+  and then reused for every video, so opening a video only switches videos
+  in it (about a second). Its iframe never moves in the page (that would
+  reload it): it lives in a dock laid over the watch page's player slot and
+  parked out of sight elsewhere. The gate also allows the player's frames
+  itself: Epiphany would otherwise hold them until the ad blocker's filters
+  are ready, which took 17 s on a machine where the filter download fails.
+- **Beranda in random order.** "Semua" mixes all channels in a new random
+  order each time Beranda is opened; it stays put while new videos arrive.
+  Channel and playlist chips keep their own order.
 - **Player feedback.** A spinner covers the player while it loads or
   buffers. Videos always autoplay; one that doesn't start is asked again,
   then played muted. Each stage has its own time limit: YouTube's player
@@ -146,7 +157,7 @@ Development variables:
 
 | Variable | Effect |
 | --- | --- |
-| `NONTON_WEB_DIR=src/resources/nonton` | Loads the page from the source tree, so page changes need no rebuild |
+| `NONTON_WEB_DIR=src/resources/nonton` | Loads the page from the source tree, so page changes need no rebuild (profile builds only) |
 | `NONTON_DEBUG=1` | Prints messages from the page |
 | `EPHY_LOG_MODULES=ephy-nonton.c` | Logs gate decisions |
 | `NONTON_DUMP_PAGE=/tmp/page.html` | Saves the assembled page |

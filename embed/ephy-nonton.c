@@ -1754,8 +1754,9 @@ load_page_file (const char *name)
   g_autoptr (GBytes) bytes = NULL;
   char *contents = NULL;
 
-  /* Development: read the page straight from the source tree. */
-  if (dir) {
+  /* Development builds only: read the page straight from the source tree.
+   * Release builds ignore it, so the page can't be swapped for another. */
+  if (dir && *PROFILE) {
     g_autofree char *path = g_build_filename (dir, name, NULL);
     if (g_file_get_contents (path, &contents, NULL, NULL))
       return contents;
@@ -2207,9 +2208,16 @@ ephy_nonton_decide_policy (WebKitWebView            *view,
   if (!uri)
     return FALSE;
 
-  /* Blank frames (the YouTube iframe API starts with about:blank). */
-  if (g_str_equal (uri, "about:blank") || g_str_equal (uri, "about:srcdoc"))
-    return FALSE;
+  /* Blank frames (the YouTube iframe API starts with about:blank). Inside
+   * our page they are allowed here and now: returning FALSE would let
+   * Epiphany queue them until the ad blocker's filters are ready, which
+   * can take many seconds (or until a failed download gives up). */
+  if (g_str_equal (uri, "about:blank") || g_str_equal (uri, "about:srcdoc")) {
+    if (!ephy_nonton_is_nonton_uri (webkit_web_view_get_uri (view)))
+      return FALSE;
+    webkit_policy_decision_use (decision);
+    return TRUE;
+  }
 
   if (ephy_nonton_is_nonton_uri (uri)) {
     path = path_and_query (uri);
@@ -2224,8 +2232,13 @@ ephy_nonton_decide_policy (WebKitWebView            *view,
 
   /* The embedded player inside our page may load whitelisted videos only. */
   if (kind == EPHY_NONTON_YT_EMBED && in_nonton && type == WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION && !user_action) {
-    if (video_is_allowed (id))
-      return FALSE;
+    if (video_is_allowed (id)) {
+      /* Allow it here: Epiphany would hold it until the ad blocker's
+       * filters are ready (seen: 17 s on a machine whose filter download
+       * fails). The filters still apply to the player's own requests. */
+      webkit_policy_decision_use (decision);
+      return TRUE;
+    }
     LOG ("Nonton: blocked embed of %s", id);
     webkit_policy_decision_ignore (decision);
     return TRUE;

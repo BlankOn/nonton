@@ -226,6 +226,7 @@
     DATA = data;
     buildIndex();
     render({ update: true });
+    warmUpPlayer();
   };
 
   window.addEventListener('popstate', () => render());
@@ -362,6 +363,10 @@
         renderMessage(ICONS.blocked, S.blockedTitle, S.blockedBody, route.url);
         break;
       default:
+        /* A new random order each time Beranda is opened, but not when
+         * only the data changed, so the grid doesn't jump around. */
+        if (!(options && options.update))
+          homeSeed = (Math.random() * 0xffffffff) >>> 0;
         renderHome(route);
     }
     if (scroll)
@@ -426,6 +431,22 @@
     return null;
   }
 
+  let homeSeed = (Math.random() * 0xffffffff) >>> 0;
+
+  /* The videos in a random order that only depends on the seed, so videos
+   * that arrive later slot in without reshuffling the rest. */
+  function shuffled(videos, seed) {
+    const key = (id) => {
+      let x = seed ^ 0x811c9dc5;
+      for (let i = 0; i < id.length; i++)
+        x = Math.imul(x ^ id.charCodeAt(i), 16777619);
+      x ^= x >>> 15;
+      x = Math.imul(x, 0x2c1b3c6d);
+      return (x ^ (x >>> 12)) >>> 0;
+    };
+    return videos.map((v) => [key(v.id), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  }
+
   function renderHome(route) {
     const banner = statusBanner();
     if (!index.videos.length) {
@@ -451,7 +472,9 @@
     for (const p of index.playlists.values())
       chips.push(h('button', { class: 'chip' + (chip === p.id ? ' active' : ''), onclick: () => navigate('/?c=' + encodeURIComponent(p.id), true) }, p.title));
 
-    let videos = index.videos;
+    /* "All" mixes every channel in a random order; a channel or playlist
+     * chip keeps its own order (newest first, or the playlist's). */
+    let videos = shuffled(index.videos, homeSeed);
     if (chip !== 'all') {
       videos = index.playlists.has(chip) ? videosOfPlaylist(chip) : videosOfChannel(chip);
     }
@@ -605,38 +628,143 @@
     return localStorage.getItem('nonton-autoplay') !== 'off';
   }
 
+  /* ---- One YouTube player for the whole session ----
+   * Building YouTube's player takes seconds (more on slow machines), so
+   * there is only one: it is warmed up soon after startup and reused for
+   * every video. Its iframe must never move in the document (that would
+   * reload it), so it lives in a dock that is laid over the watch page's
+   * player slot, and parked out of sight on other pages. */
+
+  const dockBox = h('div', { class: 'player-box' }, h('div', { id: 'player' }));
+  const playerOverlay = h('div', { class: 'player-overlay' });
+  const playerLoading = h('div', { class: 'player-loading', hidden: true }, h('div', { class: 'spinner' }));
+  dockBox.append(playerLoading);
+  const dock = h('div', { class: 'player-dock parked' }, dockBox);
+  document.body.append(dock);
+
+  /* handlers: the watch view that currently owns the player, or null. */
+  const shared = { player: null, ready: false, creating: false, handlers: null, mutedByUs: false };
+
+  function createPlayer(videoId, autoplay) {
+    if (shared.player || shared.creating)
+      return;
+    shared.creating = true;
+    loadYouTubeApi().then((YT) => {
+      shared.creating = false;
+      if (shared.player)
+        return;
+      if (!document.getElementById('player'))
+        dockBox.prepend(h('div', { id: 'player' }));
+      const created = Date.now();
+      shared.ready = false;
+      shared.mutedByUs = false;
+      if (shared.handlers)
+        shared.handlers.onCreate();
+      shared.player = new YT.Player('player', {
+        host: 'https://www.youtube-nocookie.com',
+        videoId,
+        playerVars: {
+          autoplay: autoplay ? 1 : 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1,
+          hl: lang, origin: location.origin,
+        },
+        events: {
+          onReady: (e) => {
+            log('player ready in ' + (Date.now() - created) + ' ms' + (shared.handlers ? '' : ' (warm-up)'));
+            shared.ready = true;
+            if (shared.handlers)
+              shared.handlers.onReady(e);
+          },
+          onStateChange: (e) => {
+            if (shared.handlers)
+              shared.handlers.onStateChange(e);
+          },
+          onError: (e) => {
+            if (shared.handlers)
+              shared.handlers.onError(e);
+            else
+              log('player error ' + e.data + ' while parked');
+          },
+        },
+      });
+    }, () => {
+      shared.creating = false;
+      if (shared.handlers)
+        shared.handlers.onApiError();
+    });
+  }
+
+  function destroyPlayer() {
+    if (shared.player && shared.player.destroy) {
+      try { shared.player.destroy(); } catch (e) { /* ignore */ }
+    }
+    shared.player = null;
+    shared.ready = false;
+  }
+
+  /* Builds the player in the background, with an allowed video cued (not
+   * playing), so the first video the child opens starts quickly. */
+  function warmUpPlayer() {
+    if (shared.player || shared.creating || !index.videos.length)
+      return;
+    if ((DATA.kancil || { state: 'ok' }).state !== 'ok')
+      return;
+    log('warming up the player');
+    createPlayer(index.videos[0].id, false);
+  }
+
+  function parkDock() {
+    dock.classList.add('parked');
+    dock.removeAttribute('style');
+  }
+
+  function placeDock(slot) {
+    const r = slot.getBoundingClientRect();
+    dock.classList.remove('parked');
+    dock.style.left = (r.left + window.scrollX) + 'px';
+    dock.style.top = (r.top + window.scrollY) + 'px';
+    dock.style.width = r.width + 'px';
+    dock.style.height = r.height + 'px';
+  }
+
   function watchView(initialRoute) {
-    const playerBox = h('div', { class: 'player-box' }, h('div', { id: 'player' }));
-    const overlay = h('div', { class: 'player-overlay' });
+    const slot = h('div', { class: 'player-box player-slot' });
     const info = h('div', {});
     const secondary = h('div', { class: 'watch-secondary' });
-    main.append(h('div', { class: 'watch' }, h('div', { class: 'watch-primary' }, playerBox, info), secondary));
+    main.append(h('div', { class: 'watch' }, h('div', { class: 'watch-primary' }, slot, info), secondary));
 
-    let player = null;
-    let playerReady = false;
+    let destroyed = false;
     let currentId = null;
     let route = initialRoute;
     let checking = null;
     let descriptionExpanded = false;
+
+    /* Keep the dock over the slot. */
+    const place = () => {
+      if (!destroyed)
+        placeDock(slot);
+    };
+    const resizeObserver = new ResizeObserver(place);
+    resizeObserver.observe(slot);
+    window.addEventListener('resize', place);
+    const placeTimer = setInterval(place, 500);   /* shifts the observer can't see */
+    place();
 
     function showOverlay(children) {
       setLoading(false);
       disarm();
       stopKick();
       stopProgress();
-      overlay.replaceChildren(...children);
-      if (!overlay.isConnected)
-        playerBox.append(overlay);
+      playerOverlay.replaceChildren(...children);
+      if (!playerOverlay.isConnected)
+        dockBox.append(playerOverlay);
     }
 
     function hideOverlay() {
-      overlay.remove();
+      playerOverlay.remove();
     }
 
     /* ---- Player status: spinner while loading, message when stuck ---- */
 
-    const loading = h('div', { class: 'player-loading', hidden: true }, h('div', { class: 'spinner' }));
-    playerBox.append(loading);
     let watchdog = 0;
     let kickTimer = 0;
     let kicks = 0;
@@ -647,23 +775,24 @@
     let lastProgress = 0;
 
     function setLoading(on) {
-      loading.hidden = !on;
+      playerLoading.hidden = !on;
     }
 
     /* Starts a loaded video that is just sitting there. */
     function scheduleKick() {
       clearTimeout(kickTimer);
       kickTimer = setTimeout(() => {
-        if (!player || !playerReady || player.getPlayerState() === 1)
+        if (!shared.player || !shared.ready || shared.player.getPlayerState() === 1)
           return;
         kicks++;
         if (kicks === 1) {
           log('player kick: play for ' + currentId);
         } else {
           log('player kick: play muted for ' + currentId);
-          player.mute();
+          shared.player.mute();
+          shared.mutedByUs = true;
         }
-        player.playVideo();
+        shared.player.playVideo();
         if (kicks < 2)
           scheduleKick();
       }, PLAYER_KICK_MS);
@@ -674,9 +803,7 @@
       kickTimer = 0;
     }
 
-    /* Calls the video stuck unless something resets the watchdog first.
-     * The first time, the player is quietly rebuilt; after that the child
-     * sees a message. */
+    /* Calls the video stuck unless something resets the watchdog first. */
     function armWatchdog(what, ms) {
       clearTimeout(watchdog);
       watchdog = setTimeout(() => {
@@ -722,7 +849,7 @@
       lastTime = -1;
       lastProgress = Date.now();
       progressTimer = setInterval(() => {
-        const t = player && player.getCurrentTime ? player.getCurrentTime() : -1;
+        const t = shared.player && shared.player.getCurrentTime ? shared.player.getCurrentTime() : -1;
         if (t !== lastTime) {
           if (Math.floor(t / 5) !== Math.floor(lastTime / 5))
             log('player at ' + Math.round(t) + 's for ' + currentId);
@@ -743,8 +870,8 @@
 
     function showPlayerError(message, code) {
       failed = true;
-      if (player && playerReady) {
-        try { player.stopVideo(); } catch (e) { /* the player may be gone */ }
+      if (shared.player && shared.ready) {
+        try { shared.player.stopVideo(); } catch (e) { /* the player may be gone */ }
       }
       showOverlay([
         h('svg', { class: 'illustration', viewBox: '0 0 24 24', width: 56, height: 56, 'aria-hidden': 'true' }, h('path', { d: ICONS.warning, fill: '#fff' })),
@@ -757,13 +884,7 @@
     /* Starts over with a new player, and loads the API again if needed. */
     function retryPlayer() {
       log('player retry for ' + currentId);
-      if (player && player.destroy) {
-        try { player.destroy(); } catch (e) { /* ignore */ }
-      }
-      player = null;
-      playerReady = false;
-      if (!document.getElementById('player'))
-        playerBox.prepend(h('div', { id: 'player' }));
+      destroyPlayer();
       if (currentId)
         startPlayer(currentId);
     }
@@ -880,72 +1001,70 @@
       hideOverlay();
       setLoading(true);
       kicks = 0;
-      if (player && playerReady) {
+      if (shared.player && shared.ready) {
+        /* A muted start (blocked autoplay) shouldn't stay muted for good. */
+        if (shared.mutedByUs) {
+          shared.player.unMute();
+          shared.mutedByUs = false;
+        }
         armWatchdog('load');
-        player.loadVideoById(id);
+        shared.player.loadVideoById(id);
         scheduleKick();
         return;
       }
-      if (player)
-        return;   /* still starting; onReady picks up currentId */
+      if (shared.player || shared.creating) {
+        /* Still warming up: onReady loads currentId. */
+        armWatchdog('ready', PLAYER_READY_MS);
+        return;
+      }
       /* loadYouTubeApi() has its own time limit. */
       disarm();
-      loadYouTubeApi().then((YT) => {
-        if (destroyed)
-          return;
-        const created = Date.now();
-        armWatchdog('ready', PLAYER_READY_MS);
-        player = new YT.Player('player', {
-          host: 'https://www.youtube-nocookie.com',
-          videoId: currentId,
-          playerVars: {
-            autoplay: 1, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1,
-            hl: lang, origin: location.origin,
-          },
-          events: {
-            onReady: (e) => {
-              log('player ready in ' + (Date.now() - created) + ' ms for ' + currentId);
-              playerReady = true;
-              if (failed)
-                return;   /* a message is shown: wait for Try Again */
-              armWatchdog('load');
-              const loaded = e.target.getVideoData && e.target.getVideoData().video_id;
-              if (currentId && loaded !== currentId)
-                e.target.loadVideoById(currentId);
-              e.target.playVideo();
-              scheduleKick();
-            },
-            onStateChange: (e) => {
-              onPlayerState(e.data);
-              /* Videos played from inside the player (end screens) must be
-               * whitelisted too. */
-              const data = e.target.getVideoData ? e.target.getVideoData() : null;
-              if (data && data.video_id && data.video_id !== currentId) {
-                if (index.byId.has(data.video_id)) {
-                  currentId = data.video_id;
-                  history.replaceState(null, '', watchPath({ id: data.video_id }, route.list));
-                  route = parseRoute();
-                  renderInfo();
-                  renderSecondary();
-                } else {
-                  e.target.stopVideo();
-                  showOverlay([h('div', {}, S.notAllowedTitle)]);
-                }
-              }
-              if (e.data === 0 && autoplayEnabled())   /* ended */
-                goNext();
-            },
-            onError: (e) => {
-              warn('player error ' + e.data + ' for ' + currentId);
-              showPlayerError(S[PLAYER_ERRORS[e.data]], e.data);
-            },
-          },
-        });
-      }, () => {
-        if (!destroyed)
-          failOrRetry(S.playerApiError);
-      });
+      createPlayer(id, true);
     }
+
+    const handlers = {
+      onCreate() {
+        armWatchdog('ready', PLAYER_READY_MS);
+      },
+      onReady(e) {
+        if (failed)
+          return;   /* a message is shown: wait for Try Again */
+        armWatchdog('load');
+        const loaded = e.target.getVideoData && e.target.getVideoData().video_id;
+        if (currentId && loaded !== currentId)
+          e.target.loadVideoById(currentId);
+        e.target.playVideo();
+        scheduleKick();
+      },
+      onStateChange(e) {
+        onPlayerState(e.data);
+        /* Videos played from inside the player (end screens) must be
+         * whitelisted too. */
+        const data = e.target.getVideoData ? e.target.getVideoData() : null;
+        if (currentId && data && data.video_id && data.video_id !== currentId) {
+          if (index.byId.has(data.video_id)) {
+            currentId = data.video_id;
+            history.replaceState(null, '', watchPath({ id: data.video_id }, route.list));
+            route = parseRoute();
+            renderInfo();
+            renderSecondary();
+          } else {
+            e.target.stopVideo();
+            showOverlay([h('div', {}, S.notAllowedTitle)]);
+          }
+        }
+        if (e.data === 0 && autoplayEnabled())   /* ended */
+          goNext();
+      },
+      onError(e) {
+        warn('player error ' + e.data + ' for ' + currentId);
+        showPlayerError(S[PLAYER_ERRORS[e.data]], e.data);
+      },
+      onApiError() {
+        failOrRetry(S.playerApiError);
+      },
+    };
+    shared.handlers = handlers;
 
     function show(newRoute) {
       route = newRoute;
@@ -966,8 +1085,8 @@
 
       /* Not in the cached list: maybe an older video of a whitelisted
        * channel. Ask the browser, which checks with YouTube. */
-      if (player && playerReady)
-        player.stopVideo();
+      if (shared.player && shared.ready)
+        shared.player.stopVideo();
       currentId = null;
       info.replaceChildren();
       if (!/^[A-Za-z0-9_-]{11}$/.test(id) || index.denied.has(id)) {
@@ -1006,7 +1125,6 @@
       ]);
     }
 
-    let destroyed = false;
     show(initialRoute);
 
     return {
@@ -1026,18 +1144,28 @@
         disarm();
         stopKick();
         stopProgress();
-        if (player && player.destroy)
-          player.destroy();
-        player = null;
+        hideOverlay();
+        setLoading(false);
+        resizeObserver.disconnect();
+        window.removeEventListener('resize', place);
+        clearInterval(placeTimer);
+        if (shared.handlers === handlers)
+          shared.handlers = null;
+        /* Keep the player for the next video; just stop this one. */
+        if (shared.player && shared.ready) {
+          try { shared.player.stopVideo(); } catch (e) { /* ignore */ }
+        }
+        parkDock();
         document.title = 'Nonton';
       },
     };
   }
-
   /* ------------------------------------------------------------------ */
 
   buildIndex();
   if (window.matchMedia('(max-width: 1000px)').matches)
     document.body.classList.remove('sidebar-open');
   render();
+  /* After the first page is up, so it doesn't slow that down. */
+  setTimeout(warmUpPlayer, 1000);
 })();

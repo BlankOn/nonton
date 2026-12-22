@@ -1,3 +1,15 @@
+nonton (51.3+nonton8) sinambung; urgency=medium
+
+  * Start videos much faster. The player's frames were held until the ad
+    blocker's filters were ready (17 s on a machine whose filter download
+    fails); the gate now allows them at once.
+  * Keep one YouTube player for the whole session, warmed up in the
+    background at startup and reused for every video.
+  * Show Beranda ("Semua") in a new random order each time it is opened.
+  * NONTON_WEB_DIR only works in development builds.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Tue, 22 Dec 2026 20:54:08 +0700
+
 nonton (51.3+nonton7) sinambung; urgency=medium
 
   * Recover when the player can't load in a long-running Nonton. After
