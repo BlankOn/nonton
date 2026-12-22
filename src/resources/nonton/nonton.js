@@ -1102,6 +1102,10 @@
         if (checking !== id)
           return;
         checking = null;
+        /* The list isn't known yet (Kancil is still being asked): keep
+         * the spinner; the update that brings the list checks again. */
+        if (ok === null)
+          return;
         if (destroyed || parseRoute().id !== id)
           return;
         if (ok) {

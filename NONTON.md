@@ -79,8 +79,11 @@ whitelist. It is modelled on
     register it for web links or HTML files
   - one tab in one window: opening Nonton again (or a link to it) opens a
     fresh tab, with a fresh web process, and closes the old one without
-    asking; old tabs are only restored after a crash
-    (`restore-session-policy` is `crashed`)
+    asking
+  - it always starts on Beranda (or the link it was started with), never
+    on the last video, not even after a crash
+  - a page never opens a new tab or window: links that ask for one (like
+    the YouTube logo in the player) load in the same tab, through the gate
   - no right-click menu except in text fields, so there is no "open in new
     tab/window" or "download video"
   - its default profile lives in `~/.local/share/nonton`, so it never shares

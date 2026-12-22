@@ -1,3 +1,18 @@
+nonton (51.3+nonton10) sinambung; urgency=medium
+
+  * Fix empty channel names in the sidebar and the Beranda chips. Kancil
+    sends an empty title for channels a parent adds; an empty title now
+    counts as none, so the channel's own name is used (also when it was
+    already saved in the cache).
+  * Always start on Beranda, never on the last video, not even after a
+    crash. That video could show "not in your list".
+  * While Kancil hasn't answered yet, a video link waits instead of
+    showing "not in your list".
+  * Fix Nonton quitting when the YouTube logo in the player is clicked:
+    pages can no longer open new tabs; the link loads in the same tab.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Tue, 22 Dec 2026 21:39:08 +0700
+
 nonton (51.3+nonton9) sinambung; urgency=medium
 
   * One tab in one window. Opening Nonton again, or a link to it, opens a

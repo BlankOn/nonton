@@ -2099,6 +2099,21 @@ create_web_view_cb (WebKitWebView          *web_view,
   EphyNewTabFlags flags;
   EphyWindow *target_window;
 
+  /* Nonton has one tab: a page never opens another one (the YouTube logo in
+   * the player calls window.open()). The link is loaded in this tab instead,
+   * where the gate turns YouTube links into Nonton pages and blocks the
+   * rest. A new tab here would replace this one, and if it then loaded
+   * nothing it was closed too, leaving no tab and quitting Nonton. */
+  if (ephy_nonton_is_active ()) {
+    WebKitURIRequest *request = webkit_navigation_action_get_request (navigation_action);
+    const char *uri = request ? webkit_uri_request_get_uri (request) : NULL;
+
+    LOG ("Nonton: page asked for a new view for %s, using this one", uri ? uri : "(none)");
+    if (uri && *uri && !g_str_equal (uri, "about:blank"))
+      ephy_web_view_load_url (EPHY_WEB_VIEW (web_view), uri);
+    return NULL;
+  }
+
   if ((ephy_embed_shell_get_mode (ephy_embed_shell_get_default ()) != EPHY_EMBED_SHELL_MODE_APPLICATION) &&
       (g_settings_get_boolean (EPHY_SETTINGS_MAIN,
                                EPHY_PREFS_NEW_WINDOWS_IN_TABS) ||

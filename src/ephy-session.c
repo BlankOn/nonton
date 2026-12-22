@@ -1706,7 +1706,10 @@ ephy_session_resume (EphySession         *session,
    * restore the session, clobber the session state
    * file.
    */
-  if (!has_session_state) {
+  /* Nonton always starts on Beranda (or the link it was started with),
+   * never on the last video, not even after a crash: the last video may
+   * no longer be allowed, and Nonton has one tab anyway. */
+  if (!has_session_state || ephy_nonton_is_active ()) {
     session_maybe_open_window (session);
   } else if (ephy_shell_get_n_windows (shell) == 0) {
     ephy_session_load (session, SESSION_STATE, cancellable,

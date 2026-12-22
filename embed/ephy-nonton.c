@@ -537,6 +537,18 @@ nonton_path_for_youtube (EphyNontonYouTubeKind  kind,
 /* Whitelist file                                                           */
 /* ------------------------------------------------------------------------ */
 
+/* A title that is only whitespace (Kancil sends "" for channels a parent
+ * added without one) is no title, so the channel's own name fills it in. */
+static char *
+dup_title (const char *title)
+{
+  g_autofree char *t = g_strdup (title);
+
+  if (!t || !*g_strstrip (t))
+    return NULL;
+  return g_steal_pointer (&t);
+}
+
 static void
 add_channel (GPtrArray  *channels,
              const char *source,
@@ -557,7 +569,7 @@ add_channel (GPtrArray  *channels,
   c->source = g_strdup (source);
   c->id = g_strdup (id);
   c->handle = g_strdup (handle);
-  c->title = g_strdup (title);
+  c->title = dup_title (title);
   g_ptr_array_add (channels, c);
 }
 
@@ -574,7 +586,7 @@ add_playlist (GPtrArray  *playlists,
   }
   p = g_new0 (Playlist, 1);
   p->id = g_strdup (id);
-  p->title = g_strdup (title);
+  p->title = dup_title (title);
   g_ptr_array_add (playlists, p);
 }
 
@@ -960,7 +972,7 @@ load_cache (void)
     c->source = g_strdup (json_object_get_string_member_with_default (o, "source", NULL));
     c->id = g_strdup (json_object_get_string_member_with_default (o, "id", NULL));
     c->handle = g_strdup (json_object_get_string_member_with_default (o, "handle", NULL));
-    c->title = g_strdup (json_object_get_string_member_with_default (o, "title", NULL));
+    c->title = dup_title (json_object_get_string_member_with_default (o, "title", NULL));
     c->avatar = g_strdup (json_object_get_string_member_with_default (o, "avatar", NULL));
     c->meta_fetched = json_object_get_int_member_with_default (o, "metaFetched", 0);
     g_ptr_array_add (nonton->channels, c);
@@ -971,7 +983,7 @@ load_cache (void)
     JsonObject *o = json_array_get_object_element (array, i);
     Playlist *p = g_new0 (Playlist, 1);
     p->id = g_strdup (json_object_get_string_member_with_default (o, "id", NULL));
-    p->title = g_strdup (json_object_get_string_member_with_default (o, "title", NULL));
+    p->title = dup_title (json_object_get_string_member_with_default (o, "title", NULL));
     p->channel_title = g_strdup (json_object_get_string_member_with_default (o, "channelTitle", NULL));
     g_ptr_array_add (nonton->playlists, p);
   }
@@ -1182,9 +1194,11 @@ channel_page_cb (GBytes  *body,
       g_autofree char *unescaped = g_uri_unescape_string (handle, NULL);
       set_str (&c->handle, unescaped ? unescaped : handle);
     }
-    if (title) {
+    if (title && *title) {
       g_autofree char *decoded = decode_html_entities (title);
-      set_str (&c->title, decoded);
+      g_autofree char *clean = dup_title (decoded);
+      if (clean)
+        set_str (&c->title, clean);
     }
     if (avatar) {
       g_autofree char *decoded = decode_html_entities (avatar);
@@ -1950,6 +1964,14 @@ script_message_cb (WebKitUserContentManager *ucm,
     g_autoptr (JSCValue) id_value = jsc_value_object_get_property (value, "id");
     g_autofree char *id = jsc_value_to_string (id_value);
     GPtrArray *replies;
+
+    /* Kancil hasn't answered yet: don't know (null), so the page keeps
+     * waiting instead of calling the video "not in your list". */
+    if (!whitelist_usable () && nonton->kancil_state == KANCIL_CHECKING) {
+      result = jsc_value_new_null (jsc_value_get_context (value));
+      webkit_script_message_reply_return_value (reply, result);
+      return TRUE;
+    }
 
     if (!whitelist_usable () || !is_video_id (id) || video_is_allowed (id) || g_hash_table_contains (nonton->denied, id)) {
       result = jsc_value_new_boolean (jsc_value_get_context (value), video_is_allowed (id));
