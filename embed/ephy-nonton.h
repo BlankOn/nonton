@@ -50,4 +50,7 @@ gboolean ephy_nonton_decide_policy          (WebKitWebView            *view,
 char    *ephy_nonton_reload_after_termination (WebKitWebView *view,
                                                const char    *address);
 
+void     ephy_nonton_set_window_hidden      (WebKitWebView *view,
+                                             gboolean       hidden);
+
 G_END_DECLS

@@ -52,6 +52,11 @@ whitelist. It is modelled on
   parked out of sight elsewhere. The gate also allows the player's frames
   itself: Epiphany would otherwise hold them until the ad blocker's filters
   are ready, which took 17 s on a machine where the filter download fails.
+- **Pauses when minimized.** When the window is minimized (or GNOME
+  otherwise hides it, for example on another workspace), a playing video is
+  paused, and resumed when the window comes back. A video the child paused
+  stays paused. The page notices through the page's own visibility (at
+  once) and the window's "suspended" state (a few seconds later).
 - **Beranda in random order.** "Semua" mixes all channels in a new random
   order each time Beranda is opened; it stays put while new videos arrive.
   Channel and playlist chips keep their own order.

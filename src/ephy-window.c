@@ -209,6 +209,8 @@ struct _EphyWindow {
   guint go_to_previous_tab: 1;
 
   GHashTable *action_groups;
+
+  gboolean nonton_hidden;   /* minimized or suspended (Nonton pauses) */
 };
 
 typedef enum {
@@ -3934,6 +3936,26 @@ compute_size_cb (EphyWindow      *window,
   }
 }
 
+/* Nonton: pause the video while the window is minimized. On Wayland a
+ * minimized window shows up as "suspended". */
+static void
+nonton_surface_state_cb (GdkSurface *surface,
+                         GParamSpec *pspec,
+                         EphyWindow *window)
+{
+  GdkToplevelState state = gdk_toplevel_get_state (GDK_TOPLEVEL (surface));
+  gboolean hidden = (state & (GDK_TOPLEVEL_STATE_MINIMIZED | GDK_TOPLEVEL_STATE_SUSPENDED)) != 0;
+  EphyEmbed *embed;
+
+  if (hidden == window->nonton_hidden)
+    return;
+  window->nonton_hidden = hidden;
+
+  embed = ephy_embed_container_get_active_child (EPHY_EMBED_CONTAINER (window));
+  if (embed)
+    ephy_nonton_set_window_hidden (WEBKIT_WEB_VIEW (ephy_embed_get_web_view (embed)), hidden);
+}
+
 static void
 ephy_window_realize (GtkWidget *widget)
 {
@@ -3945,6 +3967,8 @@ ephy_window_realize (GtkWidget *widget)
   surface = gtk_native_get_surface (GTK_NATIVE (window));
 
   g_signal_connect_swapped (surface, "compute-size", G_CALLBACK (compute_size_cb), window);
+  if (ephy_nonton_is_active ())
+    g_signal_connect (surface, "notify::state", G_CALLBACK (nonton_surface_state_cb), window);
 }
 
 static void
@@ -3954,6 +3978,7 @@ ephy_window_unrealize (GtkWidget *widget)
   GdkSurface *surface = gtk_native_get_surface (GTK_NATIVE (window));
 
   g_signal_handlers_disconnect_by_func (surface, G_CALLBACK (compute_size_cb), window);
+  g_signal_handlers_disconnect_by_func (surface, G_CALLBACK (nonton_surface_state_cb), window);
 
   GTK_WIDGET_CLASS (ephy_window_parent_class)->unrealize (widget);
 }

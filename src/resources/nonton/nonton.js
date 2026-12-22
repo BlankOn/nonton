@@ -642,8 +642,22 @@
   const dock = h('div', { class: 'player-dock parked' }, dockBox);
   document.body.append(dock);
 
-  /* handlers: the watch view that currently owns the player, or null. */
-  const shared = { player: null, ready: false, creating: false, handlers: null, mutedByUs: false };
+  /* handlers: the watch view that currently owns the player, or null.
+   * hidden: the window is minimized, so nothing may play. */
+  const shared = { player: null, ready: false, creating: false, handlers: null, mutedByUs: false, hidden: false };
+
+  /* Called by the browser when the window is minimized or shown again, and
+   * on the page's own visibility changes. */
+  window.nontonSetHidden = function (hidden) {
+    hidden = !!hidden;
+    if (hidden === shared.hidden)
+      return;
+    shared.hidden = hidden;
+    log('window ' + (hidden ? 'hidden' : 'shown'));
+    if (shared.handlers)
+      shared.handlers.onHidden(hidden);
+  };
+  document.addEventListener('visibilitychange', () => window.nontonSetHidden(document.hidden));
 
   function createPlayer(videoId, autoplay) {
     if (shared.player || shared.creating)
@@ -769,6 +783,7 @@
     let kickTimer = 0;
     let kicks = 0;
     let failed = false;   /* an error is shown: ignore the player until Try Again */
+    let pausedByHide = false;   /* we paused it for a minimized window */
     let autoRetried = false;   /* one silent retry per video before an error */
     let progressTimer = 0;
     let lastTime = -1;
@@ -784,6 +799,10 @@
       kickTimer = setTimeout(() => {
         if (!shared.player || !shared.ready || shared.player.getPlayerState() === 1)
           return;
+        if (shared.hidden) {
+          pausedByHide = true;   /* start it when the window comes back */
+          return;
+        }
         kicks++;
         if (kicks === 1) {
           log('player kick: play for ' + currentId);
@@ -913,6 +932,12 @@
           stopKick();
           kicks = 0;
           autoRetried = false;
+          if (shared.hidden) {
+            /* Started while minimized (still loading, or the next video). */
+            pausedByHide = true;
+            shared.player.pauseVideo();
+            break;
+          }
           startProgress();
           break;
         default:   /* paused or ended: the child's choice */
@@ -1063,6 +1088,23 @@
       onApiError() {
         failOrRetry(S.playerApiError);
       },
+      /* Pause while the window is minimized; resume only what we paused. */
+      onHidden(hidden) {
+        if (!shared.player || !shared.ready || failed)
+          return;
+        const state = shared.player.getPlayerState();
+        if (hidden) {
+          if (state === 1 || state === 3) {
+            pausedByHide = true;
+            log('window hidden: pausing ' + currentId);
+            shared.player.pauseVideo();
+          }
+        } else if (pausedByHide) {
+          pausedByHide = false;
+          log('window shown: resuming ' + currentId);
+          shared.player.playVideo();
+        }
+      },
     };
     shared.handlers = handlers;
 
@@ -1077,6 +1119,7 @@
         if (id !== currentId) {
           currentId = id;
           autoRetried = false;
+          pausedByHide = false;
           descriptionExpanded = false;
           startPlayer(id);
         }

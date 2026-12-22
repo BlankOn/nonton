@@ -2077,6 +2077,22 @@ restart_web_process (WebKitWebView *view,
   return TRUE;
 }
 
+/* The window showing @view was minimized (or hidden by the compositor) or
+ * shown again. The page pauses the video, and resumes it if it paused it. */
+void
+ephy_nonton_set_window_hidden (WebKitWebView *view,
+                               gboolean       hidden)
+{
+  if (!nonton || !ephy_nonton_is_nonton_uri (webkit_web_view_get_uri (view)))
+    return;
+
+  LOG ("Nonton: window %s", hidden ? "hidden" : "shown");
+  webkit_web_view_evaluate_javascript (view,
+                                      hidden ? "window.nontonSetHidden && window.nontonSetHidden(true)"
+                                             : "window.nontonSetHidden && window.nontonSetHidden(false)",
+                                      -1, NULL, NULL, NULL, NULL, NULL);
+}
+
 /* Called when the web process behind @view ended (crash, kill or our own
  * restart). Returns the Nonton address to load instead of the crash page,
  * or NULL. */
